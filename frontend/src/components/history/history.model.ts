@@ -15,7 +15,8 @@ export interface HistoryItem {
 }
 const record = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
-const round = (value: number) => Math.round((value + Number.EPSILON) * 10) / 10;
+// "|| 0" turns -0 into 0, so a tiny negative difference never shows as "-0.0"
+const round = (value: number) => Math.round((value + Number.EPSILON) * 10) / 10 || 0;
 export function validScore(value: unknown) {
     if ((typeof value !== "number" && typeof value !== "string") || value === "" || (typeof value === "string" && !value.trim())) return null;
     const score = Number(value);

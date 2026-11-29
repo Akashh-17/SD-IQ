@@ -18,6 +18,8 @@ export { ProgressBar } from "./ProgressBar";
 export { Stepper } from "./Stepper";
 export type { StepperProps, Step } from "./Stepper";
 export { StatCard } from "./StatCard";
+export { Measurements } from "./Measurements";
+export type { Measurement } from "./Measurements";
 export type { StatCardProps } from "./StatCard";
 export { EmptyState } from "./EmptyState";
 export { Kbd } from "./Kbd";
