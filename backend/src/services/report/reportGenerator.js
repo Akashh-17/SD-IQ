@@ -1,6 +1,25 @@
 import { logError } from "../../utils/logger.js";
 import { llm } from "../llm.js";
 import { log } from "../../utils/logger.js";
+import { z } from "zod";
+
+const textList = z.array(z.string()).default([]);
+
+// What the LLM must return. Scores in it are ignored (see below), so they
+// are optional; the feedback text is what we need from the model.
+export const ReportContentSchema = z.object({
+    overallScore: z.number().nullable().optional(),
+    candidateLevel: z.string().default(""),
+    summary: z.string().trim().min(1),
+    strengths: textList,
+    weaknesses: textList,
+    recommendations: textList,
+    stageBreakdown: z.array(z.object({
+        stage: z.string(),
+        score: z.number().nullable().optional(),
+        feedback: z.string().default("")
+    })).default([])
+});
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
@@ -109,11 +128,11 @@ Do NOT wrap the JSON in markdown.
         .replace(/\s*```$/i, "")
         .trim();
 
-    let report;
+    let parsed;
 
     try {
 
-        report = JSON.parse(content);
+        parsed = JSON.parse(content);
 
     }
 
@@ -127,38 +146,67 @@ Do NOT wrap the JSON in markdown.
 
     }
 
+    // Valid JSON with the wrong shape (a missing summary, a string where a
+    // list belongs) must fail here, not later in the database or the UI.
+    // The job then fails cleanly and can be retried.
+    const checked = ReportContentSchema.safeParse(parsed);
+
+    if (!checked.success) {
+
+        logError("Report from the LLM does not match the expected shape", checked.error.issues.slice(0, 5));
+
+        throw new Error("The generated report was incomplete.");
+
+    }
+
+    const report = checked.data;
+
     // =====================================================
     // Scores come from the evaluator history, not the LLM,
     // so they are consistent and reproducible. The LLM only
     // writes the feedback text.
+    //
+    // No scored answers (ended immediately, or every evaluation
+    // failed): there is nothing to score, so the report says so
+    // instead of showing numbers the LLM made up.
     // =====================================================
 
-    if (stageScores.length) {
+    if (!stageScores.length) {
 
-        report.overallScore = round1(
+        report.overallScore = null;
 
-            stageScores.reduce((sum, s) => sum + s.score, 0) /
-            stageScores.length
+        report.stageBreakdown = [];
 
-        );
+        report.scored = false;
 
-        const feedback = new Map(
-
-            (report.stageBreakdown ?? []).map(s => [s.stage, s.feedback])
-
-        );
-
-        report.stageBreakdown = stageScores.map(s => ({
-
-            stage: s.stage,
-
-            score: s.score,
-
-            feedback: feedback.get(s.stage) ?? ""
-
-        }));
+        return report;
 
     }
+
+    report.overallScore = round1(
+
+        stageScores.reduce((sum, s) => sum + s.score, 0) /
+        stageScores.length
+
+    );
+
+    const feedback = new Map(
+
+        report.stageBreakdown.map(s => [s.stage, s.feedback])
+
+    );
+
+    report.stageBreakdown = stageScores.map(s => ({
+
+        stage: s.stage,
+
+        score: s.score,
+
+        feedback: feedback.get(s.stage) ?? ""
+
+    }));
+
+    report.scored = true;
 
     return report;
 

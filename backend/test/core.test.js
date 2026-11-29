@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { SessionManager } from "../src/services/sessionManager.js";
 import { State } from "../src/state.js";
 import { buildMemory } from "../src/services/memoryBuilder.js";
@@ -37,12 +37,34 @@ describe("report scoring", () => {
     it("averages by stage, preserves order and ignores absent scores", () => expect(computeStageScores([{ stage: "a", score: 7 }, { stage: "a", score: 8 }, { stage: "b", score: 2 }, { stage: "c" }])).toEqual([{ stage: "a", score: 7.5, answers: 2 }, { stage: "b", score: 2, answers: 1 }]));
     it("handles empty history", () => expect(computeStageScores()).toEqual([]));
     it("overrides fabricated LLM stage and overall scores", async () => {
-        const spy = vi.spyOn(llm, "invoke").mockResolvedValueOnce({ content: JSON.stringify({ overallScore: 99, stageBreakdown: [{ stage: "a", score: 99, feedback: "Useful feedback" }] }) });
+        const spy = vi.spyOn(llm, "invoke").mockResolvedValueOnce({ content: JSON.stringify({ overallScore: 99, summary: "Solid overall.", stageBreakdown: [{ stage: "a", score: 99, feedback: "Useful feedback" }] }) });
         try {
             const report = await generateInterviewReport({ evaluations: [{ stage: "a", score: 8 }, { stage: "a", score: 6 }, { stage: "b", score: 3 }] }, { transcript: [] });
             expect(report.overallScore).toBe(5);
             expect(report.stageBreakdown).toEqual([{ stage: "a", score: 7, feedback: "Useful feedback" }, { stage: "b", score: 3, feedback: "" }]);
         } finally { spy.mockRestore(); }
+    });
+});
+describe("report validation", () => {
+    const reply = body => vi.spyOn(llm, "invoke").mockResolvedValueOnce({ content: JSON.stringify(body) });
+    afterEach(() => vi.restoreAllMocks());
+    it("does not keep model-made scores when no answer was scored", async () => {
+        reply({ overallScore: 9, summary: "Ended early.", stageBreakdown: [{ stage: "Requirements", score: 9, feedback: "Great" }] });
+        const report = await generateInterviewReport({ evaluations: [] }, { transcript: [] });
+        expect(report).toMatchObject({ overallScore: null, stageBreakdown: [], scored: false, summary: "Ended early." });
+    });
+    it.each([
+        ["no summary", { strengths: [] }],
+        ["a list field that is not a list", { summary: "Fine", strengths: "fast" }],
+        ["a non-object", ["not", "a", "report"]]
+    ])("rejects valid JSON with the wrong shape: %s", async (_, body) => {
+        reply(body);
+        await expect(generateInterviewReport({ evaluations: [{ stage: "a", score: 5 }] }, { transcript: [] })).rejects.toThrow("incomplete");
+    });
+    it("fills optional lists so later code never sees undefined", async () => {
+        reply({ summary: "Fine" });
+        const report = await generateInterviewReport({ evaluations: [{ stage: "a", score: 5 }] }, { transcript: [] });
+        expect(report).toMatchObject({ strengths: [], weaknesses: [], recommendations: [], overallScore: 5, scored: true });
     });
 });
 describe("graph signatures", () => {
