@@ -1,23 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { completedStepIndexes } from "./room.context";
+import { DEFAULT_STAGES, sheets } from "./room.context";
 
-describe("completedStepIndexes", () => {
-    it("checks off every earlier step during a normal interview", () => {
-        expect(completedStepIndexes("Scaling")).toEqual([0, 1, 2]);
-        expect(completedStepIndexes("Requirements")).toEqual([]);
+const states = (snapshot: Parameters<typeof sheets>[0]) => sheets(snapshot).stages.map(stage => stage.state);
+
+describe("sheets", () => {
+    it("marks earlier stages done and the current one current, out of all seven", () => {
+        expect(states({ interview: { stage: "Data Model" } })).toEqual(["done", "done", "done", "current", "upcoming", "upcoming", "upcoming"]);
+        expect(sheets({ interview: { stage: "Data Model" } }).index).toBe(3);
+        expect(states({ interview: { stage: "Requirements" } })[0]).toBe("current");
     });
 
-    it("does not check off stages skipped by an early wrap-up", () => {
-        expect(completedStepIndexes("Wrap-up", "High Level Design")).toEqual([0, 1]);
-        expect(completedStepIndexes("Wrap-up", "Requirements")).toEqual([0]);
+    it("prefers the live stage list and checklist from the backend", () => {
+        const result = sheets({ interview: { stage: "Requirements" }, progress: { stages: ["A", "B"], stage: "B", completed: false, criteria: [{ name: "Scale", required: true, done: true }] } });
+        expect(result.stages.map(stage => stage.name)).toEqual(["A", "B"]);
+        expect(result.index).toBe(1);
+        expect(result.criteria).toEqual([{ name: "Scale", required: true, done: true }]);
     });
 
-    it("never marks the active step itself as completed", () => {
-        expect(completedStepIndexes("Wrap-up", "Tradeoffs")).toEqual([0, 1, 2, 3]);
+    it("after an early wrap-up, marks where it ended and leaves unreached stages unchecked", () => {
+        expect(states({ interview: { stage: "High Level Design", completed: true } })).toEqual(["done", "ended", "upcoming", "upcoming", "upcoming", "upcoming", "upcoming"]);
     });
 
-    it("returns nothing for an unknown stage", () => {
-        expect(completedStepIndexes(undefined)).toEqual([]);
-        expect(completedStepIndexes("Wrap-up", "Unknown stage")).toEqual([]);
+    it("shows every stage as upcoming while the stage is unknown", () => {
+        expect(sheets(undefined).stages.map(stage => stage.name)).toEqual(DEFAULT_STAGES);
+        expect(states({ interview: { stage: "Unknown stage" } }).every(state => state === "upcoming")).toBe(true);
+        expect(sheets(null).index).toBe(-1);
     });
 });

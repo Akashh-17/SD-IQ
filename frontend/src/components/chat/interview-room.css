@@ -6,6 +6,43 @@
 .room-shell .room-separator::after { content: ''; position: absolute; inset: -4px; }
 .room-stream-cursor { display: inline-block; width: 2px; height: 1em; margin-left: 3px; vertical-align: -.1em; background: rgb(var(--color-accent)); animation: room-cursor-blink .9s steps(2, start) infinite; }
 .room-focus .room-topbar { display: none; }
-.room-stage-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--color-border)) transparent; }
+
+/* Title block: the ruled box in the corner of an engineering drawing.
+   Hairline-separated cells, each a small caps label over its value. */
+.room-topbar-row { display: flex; align-items: stretch; min-height: 60px; }
+.title-block { display: flex; flex: 1; min-width: 0; margin: 0; border-left: 1px solid rgb(var(--color-border)); border-right: 1px solid rgb(var(--color-border)); }
+.title-block .tb-cell { display: flex; flex-direction: column; justify-content: center; gap: 4px; flex-shrink: 0; min-width: 0; margin: 0; padding: 8px 16px; border-right: 1px solid rgb(var(--color-border)); }
+.title-block .tb-cell:last-child { border-right: 0; }
+.title-block dd { margin: 0; }
+.title-block .tb-label { font-family: theme('fontFamily.mono'); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--color-muted)); }
+.title-block .tb-problem { flex: 0 1 260px; min-width: 120px; }
+.title-block .tb-criteria { flex: 1 1 auto; min-width: 160px; }
+.tb-checklist { display: flex; gap: 14px; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: 0; padding: 0; list-style: none; }
+.tb-check { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; max-width: 240px; font-size: 12px; }
+.tb-check-mark { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px; flex-shrink: 0; border: 1px solid rgb(var(--color-control-border)); border-radius: 2px; }
+.tb-check[data-done="true"] .tb-check-mark { background: rgb(var(--color-accent)); border-color: rgb(var(--color-accent)); color: rgb(var(--color-on-accent)); animation: tb-tick .22s ease-out; }
+@keyframes tb-tick { from { transform: scale(.6); } to { transform: scale(1); } }
+/* Below 1180px the checklist moves to its own full-width row under the
+   block, so no cell is ever squeezed. The block's cells join the header row. */
+@media (max-width: 1180px) {
+  .room-topbar-row { flex-wrap: wrap; }
+  .title-block { display: contents; }
+  .title-block .tb-cell { order: 1; }
+  .title-block .tb-cell:first-child { border-left: 1px solid rgb(var(--color-border)); }
+  .title-block .tb-problem { flex: 1 1 140px; }
+  .room-topbar-row > :last-child { order: 2; margin-left: auto; }
+  .title-block .tb-criteria { order: 3; flex: 1 1 100%; flex-direction: row; justify-content: flex-start; align-items: center; gap: 14px; padding-block: 6px; border-top: 1px solid rgb(var(--color-border)); border-left: 0 !important; border-right: 0; }
+}
+/* Phones: three compact rows. Logo, problem and actions; then sheet and
+   time; then the checklist. The level cell is dropped. */
+@media (max-width: 640px) {
+  .title-block .tb-level { display: none; }
+  .title-block .tb-cell { padding-inline: 12px; }
+  .title-block .tb-problem { order: 1; flex: 1 1 0; }
+  .room-topbar-row > :last-child { order: 2; padding-inline: 8px; gap: 2px; }
+  .title-block .tb-sheet, .title-block .tb-time { order: 3; flex: 1 1 auto; border-top: 1px solid rgb(var(--color-border)); }
+  .title-block .tb-sheet { border-left: 0 !important; }
+  .title-block .tb-criteria { order: 4; }
+}
 @keyframes room-cursor-blink { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .room-stream-cursor { animation: none; } .room-separator { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .room-stream-cursor { animation: none; } .room-separator { transition: none; } .tb-check[data-done="true"] .tb-check-mark { animation: none; } }
