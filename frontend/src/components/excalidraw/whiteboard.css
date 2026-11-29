@@ -20,3 +20,23 @@
     --ui-font: Geist, ui-sans-serif, system-ui, sans-serif;
 }
 .room-canvas .excalidraw .App-menu_top .App-menu_top__left { gap: 6px; }
+
+/* Drafting grid behind the (transparent) canvas: non-photo blue, a minor
+   line every 20 scene units and a heavier one every 100. Diagram.tsx moves
+   it with the canvas through --grid-x/--grid-y and scales it with zoom. */
+.room-canvas .excalidraw { background: transparent; }
+.drafting-grid {
+    --grid-minor: 20px; --grid-major: 100px; --grid-x: 0px; --grid-y: 0px;
+    --grid-line: rgb(var(--color-construct) / .11);
+    --grid-line-major: rgb(var(--color-construct) / .26);
+    position: absolute; inset: 0; pointer-events: none;
+    background-color: rgb(var(--color-surface));
+    background-image:
+        linear-gradient(to right, var(--grid-line-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line-major) 1px, transparent 1px),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: var(--grid-major) var(--grid-major), var(--grid-major) var(--grid-major), var(--grid-minor) var(--grid-minor), var(--grid-minor) var(--grid-minor);
+    background-position: var(--grid-x) var(--grid-y);
+}
+:root[data-theme="dark"] .drafting-grid { --grid-line: rgb(var(--color-construct) / .08); --grid-line-major: rgb(var(--color-construct) / .18); }

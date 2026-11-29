@@ -5,11 +5,11 @@ import type { Graph, SceneElement } from "./types";
 // The board passes them through Excalidraw's restoreElements() at runtime,
 // which fills any remaining defaults.
 
-// Colours work in both app themes. In light mode they render as-is (pale
-// green card, green outline, near-black text). Excalidraw's dark mode renders
-// the canvas through an invert filter, so the same values come out as a dark
-// green card, a bright green outline and near-white text.
-export const COMPONENT_STYLE = { stroke: "#2f9e44", background: "#ebfbee", text: "#1e1e1e" } as const;
+// Drafting colours, in both app themes. In light mode they render as-is:
+// a near-white sheet card outlined in blueprint ink, with graphite text.
+// Excalidraw's dark mode renders the canvas through an invert filter, so the
+// same values come out as a slate card, a pale-blue outline and chalk text.
+export const COMPONENT_STYLE = { stroke: "#1f5f8b", background: "#f6f9fb", text: "#1d2126" } as const;
 export const COMPONENT_SIZE = { width: 184, height: 96, icon: 30 } as const;
 const EXCALIFONT = 5;
 

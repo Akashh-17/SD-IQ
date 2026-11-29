@@ -23,8 +23,11 @@ import "./excalidraw/whiteboard.css";
 setExcalidrawAssetPath();
 
 const EMPTY: WhiteboardDocument = { nodes: [], edges: [], scene: { elements: [] } };
-// Light-space colours (Excalidraw's dark mode inverts the canvas)
-const APP_STATE = { viewBackgroundColor: "#ffffff", currentItemFontFamily: 5, currentItemStrokeColor: "#1e1e1e", currentItemRoughness: 1, gridSize: 16 } as const;
+// Light-space colours (Excalidraw's dark mode inverts the canvas). The canvas
+// is transparent so the drafting grid drawn behind it shows through.
+const APP_STATE = { viewBackgroundColor: "transparent", currentItemFontFamily: 5, currentItemStrokeColor: "#1d2126", currentItemRoughness: 1, gridSize: 16 } as const;
+// Drafting grid, in scene units: a minor line every 20, a major every 100
+const GRID_MINOR = 20, GRID_MAJOR = 100;
 const UI_OPTIONS = { tools: { image: false }, canvasActions: { loadScene: false, saveToActiveFile: false, toggleTheme: false, changeViewBackgroundColor: false, export: false as const, saveAsImage: true, clearCanvas: true } };
 
 function documentFor(elements: readonly ExcalidrawElement[]): WhiteboardDocument {
@@ -52,6 +55,17 @@ function Diagram() {
     const [exporting, setExporting] = useState(false);
     const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
     const version = useRef<number | null>(null);
+    const grid = useRef<HTMLDivElement>(null);
+    // Keep the grid locked to the drawing as it pans and zooms (no re-render)
+    const moveGrid = useCallback((scrollX: number, scrollY: number, zoom: { value: number }) => {
+        const style = grid.current?.style;
+        if (!style) return;
+        const scale = zoom.value;
+        style.setProperty("--grid-minor", `${GRID_MINOR * scale}px`);
+        style.setProperty("--grid-major", `${GRID_MAJOR * scale}px`);
+        style.setProperty("--grid-x", `${scrollX * scale}px`);
+        style.setProperty("--grid-y", `${scrollY * scale}px`);
+    }, []);
     const highlighted = useRef(false);
     const setStatus = useCallback((status: SaveStatus) => { roomSave?.(status); }, [roomSave]);
     const loaded = initial !== null;
@@ -128,7 +142,7 @@ function Diagram() {
         if (!elements.length) return;
         setExporting(true);
         try {
-            const options = { elements, files: api.getFiles(), appState: { ...api.getAppState(), exportBackground: true, exportWithDarkMode: true, exportEmbedScene: false } };
+            const options = { elements, files: api.getFiles(), appState: { ...api.getAppState(), viewBackgroundColor: "#ffffff", exportBackground: true, exportWithDarkMode: true, exportEmbedScene: false } };
             const blob = kind === "png"
                 ? await exportToBlob({ ...options, mimeType: "image/png" })
                 : new Blob([(await exportToSvg(options)).outerHTML], { type: "image/svg+xml" });
@@ -143,8 +157,9 @@ function Diagram() {
         {room?.saveStatus === "error" && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-danger/30 bg-danger/5 px-4 py-2"><p className="text-xs text-danger">Your latest diagram changes haven’t saved yet.</p><Button size="sm" variant="secondary" onClick={() => void flush().catch(() => {})}>Retry save</Button></div>}
         <div className="flex min-h-0 flex-1">{palette && !room?.compact && <div className="w-44 shrink-0 border-r border-border xl:w-48"><Sidebar onAdd={add} onDragStart={dragStart} disabled={!api} /></div>}
             <div className="room-canvas relative min-h-0 min-w-0 flex-1" aria-label="Diagram canvas">
+                <div ref={grid} aria-hidden="true" className="drafting-grid" />
                 {!loaded ? failure ? <div className="flex h-full items-center justify-center p-6"><Card role="alert" className="max-w-sm p-6"><h3 className="text-h4">Your diagram couldn’t load.</h3><p className="my-4 text-sm text-muted">Retry before editing so your saved work stays safe.</p><Button variant="secondary" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}><RefreshCw size={14} aria-hidden="true" />Retry diagram</Button></Card></div> : <div role="status" aria-label="Loading diagram" className="space-y-5 p-8"><Skeleton className="h-24 w-44" /><Skeleton className="ml-24 h-24 w-44" /></div>
-                    : <div className="absolute inset-0"><Excalidraw excalidrawAPI={setApi} initialData={initial} onChange={change} theme={theme} UIOptions={UI_OPTIONS} name="SystemIQ whiteboard" /></div>}
+                    : <div className="absolute inset-0"><Excalidraw excalidrawAPI={setApi} initialData={initial} onChange={change} onScrollChange={moveGrid} theme={theme} UIOptions={UI_OPTIONS} name="SystemIQ whiteboard" /></div>}
                 {loaded && !doc.graph.scene?.elements.length && <div className="pointer-events-none absolute inset-x-0 top-1/3 z-10 flex justify-center p-5"><div className="max-w-xs text-center"><GitBranch size={34} strokeWidth={1} className="mx-auto mb-4 text-accent" aria-hidden="true" /><h3 className="text-base font-medium">A blank canvas. A clear start.</h3><p className="mt-2 text-xs leading-relaxed text-muted">Add components, draw arrows between them, sketch zones and notes. Explain the choices behind them.</p><Button variant="secondary" size="sm" className="pointer-events-auto mt-5" disabled={!api} onClick={() => add("webclient")}>Add a client</Button></div></div>}
             </div>
         </div>
