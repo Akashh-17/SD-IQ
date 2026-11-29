@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { getSession } from "../../services/auth.service";
+import PageHeader from "../layout/PageHeader";
+import type { HistoryItem } from "../history/history.model";
 
-export default function DashboardHeader() {
+// Greeting plus a factual one-line summary of where the user's practice stands
+export default function DashboardHeader({ history }: { history?: HistoryItem[] }) {
     const [name, setName] = useState("engineer");
     useEffect(() => {
         let active = true;
@@ -14,5 +17,9 @@ export default function DashboardHeader() {
     }, []);
     const hour = new Date().getHours();
     const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-    return <header><p className="section-kicker mb-3">Your practice workspace</p><h1 className="text-h2">{greeting}, <span className="text-accent">{name}.</span></h1><p className="mt-3 text-sm leading-relaxed text-muted">One conversation closer to a clearer way of thinking.</p></header>;
+    const completed = history?.filter(item => item.status === "completed").length ?? 0;
+    const open = history?.filter(item => item.status === "active").length ?? 0;
+    const summary = !history ? undefined : !history.length ? "No interviews yet. Pick a problem to set your baseline."
+        : `${completed} interview${completed === 1 ? "" : "s"} completed${open ? ` · ${open} in progress` : ""}.`;
+    return <PageHeader label="Overview" title={`${greeting}, ${name}.`}>{summary}</PageHeader>;
 }

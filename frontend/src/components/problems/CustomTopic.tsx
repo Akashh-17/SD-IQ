@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, CheckCheck, GitBranch, Sparkles } from "lucide-react";
 import { createCustomProblem, ProblemApiError } from "../../services/problem.service";
-import { Badge, Button, Card, CodeChip, Input } from "../ui";
+import { Button, Card, CodeChip, Input } from "../ui";
 import { Reveal, Stagger, StaggerItem } from "../../motion";
 import { parseChallenge, type Challenge } from "./problem.model";
 
@@ -37,8 +37,8 @@ export default function CustomTopic({ onPrepared }: { onPrepared: (problem: Chal
             if (active.current === controller) { active.current = null; if (!controller.signal.aborted) setPending(false); }
         }
     }
-    return <Card className="!border-accent/25 p-5 sm:p-7" aria-busy={pending}>
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-4"><div><Badge mono tone="accent"><Sparkles size={12} aria-hidden="true" />Beyond the collection</Badge><h2 className="mt-4 text-h3">Practice any topic.</h2><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Bring a system you’re curious about. We’ll prepare a brief, interview stages and feedback guide for your challenge.</p></div><CodeChip>design_your_next_challenge</CodeChip></div>
+    return <Card className="border-l-2 !border-l-accent p-5 sm:p-7" aria-busy={pending}>
+        <div className="mb-5"><p className="sheet-label">Any topic</p><h2 className="text-h3">Bring your own problem</h2><p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted">Name a system and SystemIQ writes a brief, the seven stages and a scoring guide for it. Generated problems are private to you and marked AI-generated.</p></div>
         <form aria-label="Practice any topic" noValidate onSubmit={event => void submit(event)}>
             <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
                 <Input ref={input} id="custom-topic" label="What would you like to design?" placeholder="e.g. Design LeetCode" value={topic} maxLength={120} required disabled={pending} error={touched && invalid ? "Use 3–120 characters for your system design topic." : undefined} onBlur={() => setTouched(true)} onChange={event => { setTopic(event.target.value); setError(null); }} />

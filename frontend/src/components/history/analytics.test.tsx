@@ -69,7 +69,7 @@ it("offers a real resume link and routes the active interview to its workspace",
 it("recommends practice for the weakest stage and starts that problem at the previous level", async () => {
     api.getHistory.mockResolvedValue(rows);
     show(<Dashboard />);
-    expect(await screen.findByRole("heading", { name: "Give reliability another look." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Work on reliability" })).toBeInTheDocument();
     expect(screen.getByText("4.9/10", { selector: ".sr-only" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Practice this problem" }));
     expect(await screen.findByRole("heading", { name: "Interview workspace" })).toBeInTheDocument();
@@ -86,7 +86,7 @@ it("renders a safe retryable error when recommended practice cannot start", asyn
 it("renders real progress charts, accessible data tables, calendar counts and improvement", async () => {
     api.getHistory.mockResolvedValue(rows);
     show(<ProgressPage />);
-    expect(await screen.findByRole("heading", { name: "Your practice is adding up." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your score has gone up" })).toBeInTheDocument();
     expect(screen.getByText("+1.8", { selector: ".sr-only" })).toBeInTheDocument();
     const trend = screen.getByRole("table", { name: "Overall scores in chronological order" });
     expect(within(trend).getAllByRole("row")).toHaveLength(3);
@@ -98,8 +98,8 @@ it("renders real progress charts, accessible data tables, calendar counts and im
 it("keeps stage and trend charts unavailable for an unscored attempt", async () => {
     api.getHistory.mockResolvedValue([rows[2]]);
     show(<ProgressPage />);
-    expect(await screen.findByText("Your baseline is ahead.")).toBeInTheDocument();
-    expect(screen.getByText("More signal after your first report.")).toBeInTheDocument();
+    expect(await screen.findByText("No scored interviews yet")).toBeInTheDocument();
+    expect(screen.getByText("No stage scores yet")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "Stage averages" })).not.toBeInTheDocument();
 });
 it("ignores a load that finishes after the page unmounts", async () => {

@@ -75,13 +75,13 @@ describe("problem picker", () => {
         expect(screen.getByText("Build a fast redirect service.")).toBeInTheDocument();
         expect(screen.getByText("Cache invalidation")).toBeInTheDocument();
         expect(screen.getByText("~35 min")).toBeInTheDocument();
-        expect(screen.getByText("Best 8.2/10")).toBeInTheDocument();
+        expect(screen.getByText((_, element) => element?.textContent === "Best 8.2/10" && element.tagName === "SPAN")).toBeInTheDocument();
     });
     it("combines concept search, difficulty and attempted filters and can clear empty results", async () => {
         api.getHistory.mockResolvedValue([history()]);
         show();
         await screen.findByRole("button", { name: `Explore ${problems[0].title}` });
-        fireEvent.change(screen.getByLabelText("Search challenges"), { target: { value: "invalidation" } });
+        fireEvent.change(screen.getByLabelText("Search problems"), { target: { value: "invalidation" } });
         expect(screen.queryByRole("button", { name: `Explore ${problems[1].title}` })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Hard" }));
         expect(screen.getByText("No challenges match just yet.")).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe("problem picker", () => {
     it("shows a transparent attempted badge when no scored report exists", async () => {
         api.getHistory.mockResolvedValue([history(problems[0].title, null, "ACTIVE")]);
         show();
-        expect(await screen.findByText("Attempted · not scored yet")).toBeInTheDocument();
+        expect(await screen.findByText("Attempted · not scored")).toBeInTheDocument();
         expect(screen.queryByText(/Best /)).not.toBeInTheDocument();
     });
 });

@@ -17,15 +17,14 @@ export default function Sidebar({ collapsed = false, mobile = false, preview = f
                     <SidebarItem icon={LayoutDashboard} title="Overview" path="/dashboard" collapsed={collapsed} onNavigate={onNavigate} />
                     <SidebarItem icon={Shapes} title="Practice" path="/problems" collapsed={collapsed} onNavigate={onNavigate} />
                     <SidebarItem icon={FileText} title="Interview history" path="/history" collapsed={collapsed} onNavigate={onNavigate} />
-                    <SidebarItem icon={BarChart3} title="Your progress" path="/progress" collapsed={collapsed} onNavigate={onNavigate} />
+                    <SidebarItem icon={BarChart3} title="Progress" path="/progress" collapsed={collapsed} onNavigate={onNavigate} />
                     {import.meta.env.DEV && <div className="!mt-8 border-t border-border pt-5">
-                        {!collapsed && <p className="section-kicker mb-3 px-3">Build with intention</p>}
+                        {!collapsed && <p className="section-kicker mb-3 px-3">Development</p>}
                         <SidebarItem icon={Palette} title="Design system" path="/design" collapsed={collapsed} onNavigate={onNavigate} />
                     </div>}
                 </div>
             </LayoutGroup>
         </nav>
-        {!collapsed && !mobile && <div className="mx-6 mb-6 border-l border-border pl-3"><p className="text-xs leading-relaxed text-muted">Think in systems.<br /><span className="text-text">Get better by building.</span></p></div>}
         <div className={clsx("border-t border-border", collapsed ? "p-3" : "p-4")}>
             {preview ? <div className={clsx("flex items-center gap-3", collapsed && "justify-center")}><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border font-mono text-[10px] text-muted" aria-hidden="true">SI</span>{!collapsed && <div><p className="text-xs font-medium">Interface lab</p><p className="mt-0.5 font-mono text-[10px] text-muted">local preview / v0.1</p></div>}</div> : <ProfileMenu collapsed={collapsed} />}
         </div>

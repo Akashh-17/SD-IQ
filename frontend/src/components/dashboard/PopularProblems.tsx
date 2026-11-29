@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Crosshair } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { startInterview } from "../../services/interview.service";
-import { Badge, Button, Card, CodeChip } from "../ui";
+import { Button, Card } from "../ui";
 import type { HistoryItem } from "../history/history.model";
 import { recommendProblem } from "./recommendation";
 
@@ -27,10 +27,10 @@ export default function PopularProblems({ history }: { history: HistoryItem[] })
         finally { pending.current = false; if (mounted.current) setLoading(false); }
     }
     return <Card className="min-w-0 p-6">
-        <div className="flex items-center justify-between gap-3"><p className="section-kicker">Your next iteration</p><Crosshair size={18} className="text-accent" aria-hidden="true" /></div>
-        <h2 className="mt-5 text-h3">{choice.weakest ? `Give ${choice.weakest.stage.toLowerCase()} another look.` : "Start simple. Think deeply."}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{choice.weakest ? `Your ${choice.weakest.stage} average is ${choice.weakest.score.toFixed(1)}/10. Try a different set of constraints and focus on explaining that part of the design.` : "Complete a scored interview to unlock a recommendation based on your weakest stage. Until then, here’s a useful starting point."}</p>
-        <div className="my-6 rounded-control border border-border bg-bg p-4"><p className="mb-3 text-base font-medium">{choice.title}</p><div className="flex flex-wrap gap-2"><Badge mono>{choice.difficulty}</Badge><CodeChip>{choice.level}</CodeChip></div></div>
+        <p className="sheet-label">Suggested next</p>
+        <h2 className="text-h3">{choice.weakest ? `Work on ${choice.weakest.stage.toLowerCase()}` : "A good first problem"}</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{choice.weakest ? `Your ${choice.weakest.stage} average is ${choice.weakest.score.toFixed(1)}/10. Try a different set of constraints and focus on explaining that part of the design.` : "After your first scored interview, this suggests a problem based on your weakest stage."}</p>
+        <dl className="my-6 grid grid-cols-[minmax(0,1fr)_auto_auto] border border-border">{[{ label: "Problem", value: choice.title }, { label: "Difficulty", value: choice.difficulty }, { label: "Level", value: choice.level }].map((cell, index) => <div key={cell.label} className={`min-w-0 px-3 py-2.5 ${index ? "border-l border-border" : ""}`}><dt className="sheet-label !mb-1">{cell.label}</dt><dd className="truncate text-sm font-medium">{cell.value}</dd></div>)}</dl>
         {error && <p role="alert" className="mb-4 text-sm text-danger">We couldn’t start this session. Please try again.</p>}
         <Button fullWidth loading={loading} onClick={() => void practice()}>{loading ? "Starting interview…" : "Practice this problem"}<ArrowRight size={15} aria-hidden="true" /></Button>
         <Button fullWidth variant="ghost" className="mt-2" disabled={loading} onClick={() => navigate("/problems")}>Choose a problem or level</Button>

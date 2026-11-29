@@ -9,7 +9,7 @@ import CustomTopic from "../components/problems/CustomTopic";
 import { ProblemLoadError, ProblemSkeletons } from "../components/problems/ProblemFeedback";
 import { challengePerformance, parseChallenges, type Challenge } from "../components/problems/problem.model";
 import { useHistory } from "../components/history/useHistory";
-import { Badge, Button, Card, EmptyState } from "../components/ui";
+import { Button, Card, EmptyState } from "../components/ui";
 import { Stagger, StaggerItem } from "../motion";
 import { getProblems } from "../services/problem.service";
 
@@ -50,7 +50,7 @@ export default function ProblemPage() {
         </Card>
         {history.phase === "error" && <Card role="alert" className="flex flex-wrap items-center justify-between gap-4 p-4"><p className="text-xs leading-relaxed text-muted">Past attempts couldn’t load. You can still explore and start any challenge.</p><Button variant="secondary" size="sm" onClick={history.retry}><RefreshCw size={13} aria-hidden="true" />Retry history</Button></Card>}
         {phase === "loading" ? <ProblemSkeletons /> : phase === "error" ? <ProblemLoadError onRetry={retry} /> : !problems.length ? <EmptyState title="New challenges are on their way." description="No problems are available right now. Try refreshing the collection." action={<Button variant="secondary" onClick={retry}>Refresh challenges</Button>} /> : <>
-            <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" aria-live="polite" className="font-mono text-[10px] text-muted">{filtered.length} of {problems.length} challenges{history.phase === "loading" ? " · checking past attempts…" : ""}</p><Badge mono>your own pace</Badge></div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><p role="status" aria-live="polite" className="font-mono text-[10px] text-muted">{filtered.length} of {problems.length} challenges{history.phase === "loading" ? " · checking past attempts…" : ""}</p></div>
             {filtered.length ? <Stagger key={`${difficulty}:${attempted}:${query}`} className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">{filtered.map(({ problem, performance }) => <StaggerItem key={problem.id} className="min-w-0"><ProblemCard problem={problem} performance={performance} selected={selected?.id === problem.id} onSelect={() => setSelected(problem)} /></StaggerItem>)}</Stagger>
                 : <EmptyState title="No challenges match just yet." description="Try another keyword or clear your filters to explore the full collection." action={<Button variant="secondary" onClick={reset}>Clear filters</Button>} />}
         </>}

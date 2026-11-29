@@ -10,7 +10,7 @@ import { Reveal } from "../motion";
 
 export default function Dashboard() {
     const { items, phase, retry } = useHistory();
-    return <DashboardLayout><div className="space-y-8"><DashboardHeader />
+    return <DashboardLayout><div className="space-y-8"><DashboardHeader history={phase === "ready" ? items : undefined} />
         {phase === "loading" ? <HistoryLoading /> : phase === "error" ? <HistoryError retry={retry} /> : <>
             <Reveal><InterviewHero history={items} /></Reveal><DashboardStats history={items} />
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"><RecentInterviewList history={items} /><PopularProblems history={items} /></div>

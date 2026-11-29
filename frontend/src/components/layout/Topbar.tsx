@@ -15,7 +15,7 @@ interface TopbarProps {
 
 export default function Topbar({ title, collapsed, onCollapse, onOpenMobile, preview = false }: TopbarProps) {
     const location = useLocation();
-    const pageTitles: Record<string, string> = { dashboard: "Overview", problems: "Practice", history: "Interview history", progress: "Your progress", report: "Interview report", design: "Design system" };
+    const pageTitles: Record<string, string> = { dashboard: "Overview", problems: "Practice", history: "Interview history", progress: "Progress", report: "Interview report", design: "Design system" };
     const pageTitle = title ?? pageTitles[location.pathname.split("/")[1]] ?? "Workspace";
     return <header className="sticky top-0 z-30 flex h-[76px] min-w-0 items-center justify-between gap-3 border-b border-border bg-bg/95 px-4 backdrop-blur-md sm:px-8 lg:px-12">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4">
