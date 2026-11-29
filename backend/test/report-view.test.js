@@ -46,3 +46,23 @@ it("keeps status/idempotency reads light and allows legacy reports without a sav
     const result = await request(app).get("/api/report/" + id).set("Authorization", "Bearer mock-token-a");
     expect(result.status).toBe(200); expect(result.body.graph).toBeNull();
 });
+
+it("publishes completion, whiteboard and report together in one call, and never changes the owner", async () => {
+    await supabase.from("interviews").insert({ interview_id: id, user_id: "a", title: "Design a payment system", status: "ACTIVE" });
+    const writes = vi.spyOn(supabase, "from");
+    // A failed transaction leaves the interview ACTIVE with no report.
+    vi.spyOn(supabase, "rpc").mockResolvedValueOnce({ data: null, error: { message: "connection reset" } });
+    await expect(PersistenceService.save(session())).rejects.toMatchObject({ message: "connection reset" });
+    expect(supabase.tables.interviews[0].status).toBe("ACTIVE");
+    expect(supabase.tables.reports).toHaveLength(0);
+    // A retry succeeds with no separate table writes, and stays idempotent.
+    await PersistenceService.save(session());
+    await PersistenceService.save(session());
+    expect(writes).not.toHaveBeenCalled();
+    expect(supabase.tables.interviews).toHaveLength(1);
+    expect(supabase.tables.interviews[0]).toMatchObject({ status: "COMPLETED", overall_score: 8.2, user_id: "a" });
+    expect(supabase.tables.reports).toHaveLength(1); expect(supabase.tables.graphs).toHaveLength(1);
+    const stolen = session(); stolen.interview.userId = "b";
+    await expect(PersistenceService.save(stolen)).rejects.toMatchObject({ code: "42501" });
+    expect(supabase.tables.interviews[0].user_id).toBe("a");
+});

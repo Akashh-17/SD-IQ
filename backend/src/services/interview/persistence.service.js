@@ -2,11 +2,13 @@ import { supabase } from "../../config/supabase.js";
 
 export class PersistenceService {
 
-    // Safe to retry after a partial failure:
-    // - the interview row is upserted on interview_id
-    // - graph and report rows are replaced, not duplicated
-    // - the report row is written LAST, so "report exists" means
-    //   everything was saved (ReportService relies on this)
+    // Publishes a finished interview in ONE database transaction:
+    // the Postgres function complete_interview (see
+    // supabase/migrations/20261123000300_complete_interview.sql) marks the
+    // interview COMPLETED together with its whiteboard and report.
+    // Either all three are saved or none are, so history can never show a
+    // completed interview without a report. Safe to retry: every write is
+    // an upsert keyed on the interview.
     static async save(session) {
 
         const completedAt = new Date().toISOString();
@@ -21,137 +23,48 @@ export class PersistenceService {
             } : {})
         };
 
-        // =====================================================
-        // Interview
-        // =====================================================
+        const { data: id, error } = await supabase.rpc("complete_interview", {
 
-        const {
+            p_interview_id: session.interview.interviewId,
 
-            data: interview,
+            p_user_id: session.interview.userId,
 
-            error: interviewError
+            p_title: session.interview.title,
 
-        } = await supabase
+            p_difficulty: session.interview.difficulty ?? "SDE1",
 
-            .from("interviews")
+            p_problem_difficulty: session.interview.problemDifficulty ?? "Medium",
 
-            .upsert({
+            // null when no answer was scored (see reportGenerator.js)
+            p_overall_score: session.report?.overallScore ?? null,
 
-                interview_id: session.interview.interviewId,
+            p_completed_at: completedAt,
 
-                user_id: session.interview.userId,
+            p_graph: {
 
-                title: session.interview.title,
+                nodes: session.graph?.nodes ?? [],
 
-                difficulty: session.interview.difficulty ?? "SDE1",
-
-                problem_difficulty:
-
-                    session.interview.problemDifficulty ?? "Medium",
-
-                status: "COMPLETED",
-
-                overall_score: session.report?.overallScore ?? 0,
-
-                completed_at: completedAt
-
-
-            }, {
-
-                onConflict: "interview_id"
-
-            })
-
-            .select()
-
-            .single();
-
-        if (interviewError)
-            throw interviewError;
-
-        session.interview.status = "COMPLETED";
-
-        await this.replaceChild("graphs", interview.id, {
-
-            interview_id: interview.id,
-
-            graph: {
-
-                nodes:
-
-                    session.graph?.nodes ?? [],
-
-                edges:
-
-                    session.graph?.edges ?? [],
+                edges: session.graph?.edges ?? [],
 
                 // Full drawing for the report's read-only whiteboard
                 ...(session.scene ? { scene: session.scene } : {})
 
             },
 
-            analysis:
+            p_analysis: session.graph?.analysis ?? {},
 
-                session.graph?.analysis ?? {}
+            p_report: { ...session.report, ...reportContext },
 
-        });
-
-        await this.replaceChild("reports", interview.id, {
-
-            interview_id: interview.id,
-
-            summary: session.report?.summary ?? "",
-
-            strengths: session.report?.strengths ?? [],
-
-            weaknesses: session.report?.weaknesses ?? [],
-
-            recommendations:
-
-                session.report?.recommendations ?? [],
-
-            stage_breakdown:
-
-                session.report?.stageBreakdown ?? {},
-
-            transcript:
-
-                session.transcript ?? [],
-
-            report:
-
-                { ...session.report, ...reportContext }
+            p_transcript: session.transcript ?? []
 
         });
 
-        return interview;
+        if (error)
+            throw error;
 
-    }
+        session.interview.status = "COMPLETED";
 
-    // Deletes any rows from an earlier attempt, then inserts
-    static async replaceChild(table, interviewRowId, row) {
-
-        const { error: deleteError } = await supabase
-
-            .from(table)
-
-            .delete()
-
-            .eq("interview_id", interviewRowId);
-
-        if (deleteError)
-
-            throw deleteError;
-
-        const { error: insertError } = await supabase
-
-            .from(table)
-
-            .insert(row);
-
-        if (insertError)
-
-            throw insertError;
+        return { id };
 
     }
 
