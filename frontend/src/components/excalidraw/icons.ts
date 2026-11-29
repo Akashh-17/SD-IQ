@@ -20,14 +20,21 @@ function iconSvg(type: string) {
     return markup.includes("xmlns=") ? markup : markup.replace("<svg", '<svg xmlns="http://www.w3.org/2000/svg"');
 }
 
+// flushSync can't render while React is already rendering or running
+// effects; it then leaves the markup empty. Call this outside React's work
+// (event handlers, promise callbacks), and never cache an empty result, so a
+// too-early call can't leave every icon blank for the rest of the session.
 export function iconFiles(): BinaryFileData[] {
-    cache ??= Object.keys(NODE_CATALOG).map(type => ({
+    if (cache) return cache;
+    const markup = Object.keys(NODE_CATALOG).map(type => [type, iconSvg(type)] as const);
+    const files = markup.map(([type, svg]) => ({
         id: iconFileId(type) as FileId,
-        mimeType: "image/svg+xml",
-        dataURL: `data:image/svg+xml;base64,${btoa(iconSvg(type))}` as DataURL,
+        mimeType: "image/svg+xml" as const,
+        dataURL: `data:image/svg+xml;base64,${btoa(svg)}` as DataURL,
         created: 0
     }));
-    return cache;
+    if (markup.every(([, svg]) => svg.includes("<svg"))) cache = files;
+    return files;
 }
 
 export function iconFileMap() {

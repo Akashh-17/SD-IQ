@@ -6,11 +6,11 @@ import { parseDiagram } from "./report.model";
 
 // Excalidraw's SVG export needs a real canvas; the drawing itself is covered
 // by the converter tests. Here we check what the report does with the SVG.
-const exported = vi.hoisted(() => ({ elements: [] as { id: string; customData?: unknown }[] }));
+const exported = vi.hoisted(() => ({ elements: [] as { id: string; customData?: unknown }[], skipInliningFonts: undefined as boolean | undefined }));
 vi.mock("@excalidraw/excalidraw", () => ({
     restoreElements: (elements: unknown[]) => elements,
-    exportToSvg: async ({ elements }: { elements: { id: string }[] }) => {
-        exported.elements = elements;
+    exportToSvg: async ({ elements, skipInliningFonts }: { elements: { id: string }[]; skipInliningFonts?: boolean }) => {
+        exported.elements = elements; exported.skipInliningFonts = skipInliningFonts;
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("width", "640"); svg.setAttribute("height", "320");
         return svg;
@@ -44,4 +44,6 @@ it("draws a saved Excalidraw scene even when it has sketches but no components",
     render(<ReportDiagram graph={graph} />);
     await waitFor(() => expect(document.querySelector("[data-report-whiteboard][data-ready='true']")).not.toBeNull());
     expect(exported.elements.map(element => element.id)).toEqual(["pen"]);
+    // Never embed fonts here: that loads Excalidraw's 1.8 MB subsetting worker
+    expect(exported.skipInliningFonts).toBe(true);
 });
