@@ -35,13 +35,13 @@ describe("first-run onboarding", () => {
         const onStart = vi.fn();
         render(<OnboardingDialog onDismiss={vi.fn()} onStart={onStart} />);
         expect(screen.getByRole("dialog")).toHaveAccessibleName("A quick start to SystemIQ");
-        expect(screen.getByRole("heading", { name: "Follow the thread." })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "Seven stages, in order" })).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Next" }));
-        expect(screen.getByRole("heading", { name: "Make your thinking visible." })).toHaveFocus();
+        expect(screen.getByRole("heading", { name: "Draw as you explain" })).toHaveFocus();
         fireEvent.click(screen.getByRole("button", { name: "Previous onboarding step" }));
-        expect(screen.getByRole("heading", { name: "Follow the thread." })).toHaveFocus();
+        expect(screen.getByRole("heading", { name: "Seven stages, in order" })).toHaveFocus();
         fireEvent.click(screen.getByRole("button", { name: /Step\s*03\s*Scoring/ }));
-        expect(screen.getByRole("heading", { name: "Leave with a next step." })).toHaveFocus();
+        expect(screen.getByRole("heading", { name: "A scored report at the end" })).toHaveFocus();
         fireEvent.click(screen.getByRole("button", { name: "Pick your first problem" }));
         expect(onStart).toHaveBeenCalledTimes(1);
     });

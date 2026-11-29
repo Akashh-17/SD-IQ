@@ -3,8 +3,8 @@
   "short_name": "SystemIQ",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b110e",
-  "theme_color": "#0b110e",
+  "background_color": "#f1f3f4",
+  "theme_color": "#1f5f8b",
   "icons": [
     {
       "src": "/icon-192.png",

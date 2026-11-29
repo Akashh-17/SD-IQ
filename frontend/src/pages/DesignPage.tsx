@@ -12,10 +12,12 @@ import { AnimatedNumber, CountUp, PageTransition, Reveal, Stagger, StaggerItem, 
 
 const steps = [{ id: "understand", label: "Understand" }, { id: "design", label: "Design" }, { id: "refine", label: "Refine" }];
 const swatches = [
-    { name: "Canvas", token: "bg", hex: "#0B110E", color: "bg-bg" },
-    { name: "Surface", token: "surface", hex: "#121A15", color: "bg-surface" },
-    { name: "Elevated", token: "elevated", hex: "#1A241D", color: "bg-elevated" },
-    { name: "Signal lime", token: "accent", hex: "#B5ED72", color: "bg-accent" }
+    { name: "Drafting paper", token: "bg", hex: "#F1F3F4", color: "bg-bg" },
+    { name: "Sheet", token: "surface", hex: "#FFFFFF", color: "bg-surface" },
+    { name: "Graphite", token: "text", hex: "#1D2126", color: "bg-text" },
+    { name: "Blueprint ink", token: "accent", hex: "#1F5F8B", color: "bg-accent" },
+    { name: "Non-photo blue", token: "construct", hex: "#4FA3D9", color: "bg-construct" },
+    { name: "Markup red", token: "danger", hex: "#C2362B", color: "bg-danger" }
 ];
 
 function SectionHeading({ number, title, children }: { number: string; title: string; children: ReactNode }) {
@@ -87,9 +89,9 @@ export default function DesignPage() {
 
             <section aria-labelledby="design-heading" className="grid items-center gap-10 pb-10 pt-12 lg:grid-cols-[1.12fr_1fr] lg:gap-10 lg:pb-12 lg:pt-16">
                 <Reveal>
-                    <div className="mb-7 flex items-center gap-2.5"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" /><p className="section-kicker">Made for the way you think.</p></div>
-                    <h1 id="design-heading" className="text-display">Good systems.<br /><span className="text-accent">Clear thinking.</span></h1>
-                    <p className="mt-6 max-w-[370px] text-base leading-relaxed text-muted">A quieter interface for complex ideas. Built to help you connect the dots, explain the tradeoffs, and find your next breakthrough.</p>
+                    <div className="mb-7 flex items-center gap-2.5"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" /><p className="section-kicker">Drafting table</p></div>
+                    <h1 id="design-heading" className="text-display">Paper, graphite<br /><span className="text-accent">and blueprint ink.</span></h1>
+                    <p className="mt-6 max-w-[370px] text-base leading-relaxed text-muted">SystemIQ borrows the language of engineering drawings: drafting paper, graphite text, blueprint-ink actions, non-photo-blue construction lines and markup red for gaps. Title blocks, sheet labels and ruled cells carry real interview data. Title blocks, sheet labels and ruled cells carry real interview data.</p>
                     <div className="mt-8 flex flex-wrap items-center gap-4"><a href="#components" className="btn-primary">Explore the system<ArrowRight size={15} aria-hidden="true" /></a><button type="button" onClick={skipIntro} disabled={introSkipped} className="min-h-11 rounded-pill px-2 text-xs text-muted underline-offset-4 hover:text-text hover:underline disabled:cursor-default">{introSkipped ? "Intro skipped" : "Skip intro"}</button></div>
                 </Reveal>
                 <Reveal delay={0.12}>
@@ -109,17 +111,17 @@ export default function DesignPage() {
             </Stagger>
 
             <section id="foundations" aria-label="Foundations" className="design-section">
-                <Reveal><SectionHeading number="01 / FOUNDATIONS" title="Less noise. More signal.">Warm neutrals. A living green. Enough contrast to keep the important things clear.</SectionHeading></Reveal>
+                <Reveal><SectionHeading number="Foundations" title="Palette and type">Cool paper neutrals, one ink colour for actions, and colours that mean something. Every text pair passes WCAG AA in both themes.</SectionHeading></Reveal>
                 <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4">{swatches.map(swatch => <StaggerItem key={swatch.token}><div className="overflow-hidden rounded-card border border-border"><div className={`h-24 border-b border-border ${swatch.color}`} aria-hidden="true" /><div className="bg-surface p-4"><div className="flex flex-wrap items-center justify-between gap-1"><h3 className="text-xs font-medium">{swatch.name}</h3><span className="font-mono text-[10px] text-muted">{swatch.hex}</span></div><p className="mt-1.5 font-mono text-[10px] text-muted">--color-{swatch.token}</p></div></div></StaggerItem>)}</Stagger>
                 <div className="mt-4 flex flex-wrap items-center gap-3"><span className="mr-2 text-xs text-muted">Semantic signals</span><Badge tone="success" dot>Success</Badge><Badge tone="warning" dot>Warning</Badge><Badge tone="danger" dot>Danger</Badge><span className="ml-auto font-mono text-[10px] text-muted">Status always has a label.</span></div>
                 <Reveal className="mt-10 grid gap-8 border-t border-border pt-10 md:grid-cols-[1fr_1.5fr]">
-                    <div><span className="font-display text-8xl font-medium tracking-[-0.08em]">Aa<span className="text-accent">.</span></span><h3 className="mt-4 text-sm font-medium">Geist & Geist Mono</h3><p className="mt-2 max-w-xs text-sm text-muted">Human where it matters.<br />Precise where it counts.</p><div className="mt-4 flex gap-2"><CodeChip>12px radius</CodeChip><CodeChip>1px border</CodeChip></div></div>
-                    <div className="space-y-5"><div><span className="section-kicker">H1 / Tight & intentional</span><p className="mt-2 text-h1">Think in systems.</p></div><div className="grid grid-cols-2 gap-4"><div><span className="section-kicker">H2 / Section</span><p className="mt-2 text-h2">Find clarity.</p></div><div><span className="section-kicker">H3 / Card</span><p className="mt-2 text-h3">Follow the signal.</p><p className="mt-2 text-h4">H4 / The finer details</p></div></div><div className="border-t border-border pt-4"><p className="text-body text-muted">Body / Space to reason. Room to breathe.</p><p className="mt-2 font-mono text-mono text-muted">Mono / evaluate_answer → 128ms</p></div></div>
+                    <div><span className="font-display text-8xl font-medium tracking-[-0.08em]">Aa<span className="text-accent">.</span></span><h3 className="mt-4 text-sm font-medium">Archivo, Geist and Geist Mono</h3><p className="mt-2 max-w-xs text-sm text-muted">Archivo, set wide, for headings.<br />Geist for text, Geist Mono for figures.</p><div className="mt-4 flex gap-2"><CodeChip>12px radius</CodeChip><CodeChip>1px border</CodeChip></div></div>
+                    <div className="space-y-5"><div><span className="section-kicker">H1 / Tight & intentional</span><p className="mt-2 text-h1">Design TinyURL</p></div><div className="grid grid-cols-2 gap-4"><div><span className="section-kicker">H2 / Section</span><p className="mt-2 text-h2">Sheet index</p></div><div><span className="section-kicker">H3 / Card</span><p className="mt-2 text-h3">Stage by stage</p><p className="mt-2 text-h4">H4 / The finer details</p></div></div><div className="border-t border-border pt-4"><p className="text-body text-muted">Body / Space to reason. Room to breathe.</p><p className="mt-2 font-mono text-mono text-muted">Mono / 7.0/10 · Sheet 03 / 07</p></div></div>
                 </Reveal>
             </section>
 
             <section id="components" aria-label="Components" className="design-section">
-                <Reveal><SectionHeading number="02 / COMPONENTS" title="Small parts. Strong systems.">Familiar interactions, carefully considered. Try them with a mouse or just your keyboard.</SectionHeading></Reveal>
+                <Reveal><SectionHeading number="Components" title="Shared components">Familiar interactions, carefully considered. Try them with a mouse or just your keyboard.</SectionHeading></Reveal>
                 <div className="grid items-start gap-4 xl:grid-cols-2">
                     <div className="space-y-4">
                         <Specimen title="Actions" label="Button / 04 variants">
@@ -165,7 +167,7 @@ export default function DesignPage() {
             </section>
 
             <section id="motion" aria-label="Motion" className="design-section">
-                <Reveal><SectionHeading number="03 / MOTION" title="Movement with meaning.">Reveal the next idea. Connect a cause to its effect. Always respect reduced motion.</SectionHeading></Reveal>
+                <Reveal><SectionHeading number="Motion" title="Motion">Reveal the next idea. Connect a cause to its effect. Always respect reduced motion.</SectionHeading></Reveal>
                 <div className="mb-6 flex items-center justify-between gap-4"><Badge mono dot>prefers-reduced-motion: {reduced ? "reduce" : "no-preference"}</Badge><Button variant="ghost" size="sm" onClick={() => setReplay(value => value + 1)}><RotateCcw size={13} aria-hidden="true" />Replay samples</Button></div>
                 <Stagger key={replay} className="grid gap-4 md:grid-cols-3">
                     <StaggerItem><Card className="h-full p-6"><p className="section-kicker">01 / CountUp</p><p className="mb-3 mt-7 font-mono text-4xl tracking-[-0.06em]"><CountUp value={99.9} decimals={1} suffix="%" /></p><p className="text-xs text-muted">Numbers settle into place.</p></Card></StaggerItem>
@@ -175,7 +177,7 @@ export default function DesignPage() {
                 <div className="mt-4 grid gap-4 md:grid-cols-2"><Reveal><Card className="p-6"><div className="mb-6 flex items-center justify-between gap-3"><p className="section-kicker">04 / PageTransition</p><Button variant="ghost" size="sm" onClick={() => setView(value => 1 - value)}>Switch view<ArrowRight size={13} aria-hidden="true" /></Button></div><PageTransition transitionKey={String(view)}><div className="rounded-control border border-border bg-bg p-5"><CodeChip>{view ? "refine_architecture" : "understand_problem"}</CodeChip><p className="mt-3 text-sm text-muted">{view ? "Each iteration makes the next decision clearer." : "Give each new idea a little room to arrive."}</p></div></PageTransition></Card></Reveal><Reveal delay={0.08}><Card className="p-6"><p className="section-kicker mb-6">05 / Reveal + Stagger</p><Stagger key={replay} className="flex flex-wrap gap-2">{["Requirements", "Architecture", "Tradeoffs"].map((label, index) => <StaggerItem key={label}><div className="flex min-h-16 items-center gap-3 rounded-control border border-border bg-bg px-4"><span className="font-mono text-xs text-accent">0{index + 1}</span><span className="text-xs">{label}</span></div></StaggerItem>)}</Stagger><p className="mt-5 text-xs text-muted">A sequence. Never a spectacle.</p></Card></Reveal></div>
             </section>
 
-            <footer className="flex flex-wrap items-center justify-between gap-5 border-t border-border py-8"><div className="flex items-center gap-3"><LogoMark className="!h-7 !w-7" /><p className="text-xs text-muted">Built for clearer thinking.</p></div><div className="flex items-center gap-3"><CodeChip>SystemIQ / v0.1</CodeChip><a href="#design-heading" aria-label="Back to top" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted hover:text-text"><ArrowUpRight size={16} aria-hidden="true" /></a></div></footer>
+            <footer className="flex flex-wrap items-center justify-between gap-5 border-t border-border py-8"><div className="flex items-center gap-3"><LogoMark className="!h-7 !w-7" /><p className="text-xs text-muted">SystemIQ design system</p></div><div className="flex items-center gap-3"><CodeChip>SystemIQ / v0.1</CodeChip><a href="#design-heading" aria-label="Back to top" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-muted hover:text-text"><ArrowUpRight size={16} aria-hidden="true" /></a></div></footer>
         </div>
         <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} title="Make room for your next idea." description="A small configuration dialog. Keyboard focus stays here until you close it."
             footer={<><Button variant="ghost" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={() => { setDialogOpen(false); setToastOpen(true); }}>Save configuration<Check size={14} aria-hidden="true" /></Button></>}>
