@@ -10,6 +10,8 @@ export default {
         border: color('border'), text: color('text'), muted: color('muted'),
         accent: color('accent'), success: color('success'), warning: color('warning'), danger: color('danger'),
         'on-accent': color('on-accent'),
+        // Non-photo blue: grid and construction lines only, never text
+        construct: color('construct'),
         // Compatibility for existing pages as they migrate to semantic tokens.
         // No DEFAULT here: it would make `text-base` (a font size) also set the
         // text colour to the page background, hiding those headings.
@@ -17,16 +19,17 @@ export default {
         amber: { 400: color('accent'), 500: color('accent-hover'), 600: color('accent-hover') },
       },
       fontFamily: {
-        display: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['Archivo', 'Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         body: ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
-        display: ['var(--type-display)', { lineHeight: '0.98', letterSpacing: '-0.065em', fontWeight: '550' }],
-        h1: ['var(--type-h1)', { lineHeight: '1.06', letterSpacing: '-0.05em', fontWeight: '550' }],
-        h2: ['var(--type-h2)', { lineHeight: '1.12', letterSpacing: '-0.04em', fontWeight: '550' }],
-        h3: ['var(--type-h3)', { lineHeight: '1.2', letterSpacing: '-0.025em', fontWeight: '550' }],
-        h4: ['var(--type-h4)', { lineHeight: '1.3', letterSpacing: '-0.015em', fontWeight: '550' }],
+        // Archivo set wide needs far less negative tracking than Geist did
+        display: ['var(--type-display)', { lineHeight: '1.02', letterSpacing: '-0.03em', fontWeight: '620' }],
+        h1: ['var(--type-h1)', { lineHeight: '1.08', letterSpacing: '-0.025em', fontWeight: '620' }],
+        h2: ['var(--type-h2)', { lineHeight: '1.14', letterSpacing: '-0.02em', fontWeight: '600' }],
+        h3: ['var(--type-h3)', { lineHeight: '1.22', letterSpacing: '-0.015em', fontWeight: '600' }],
+        h4: ['var(--type-h4)', { lineHeight: '1.3', letterSpacing: '-0.01em', fontWeight: '600' }],
         body: ['var(--type-body)', { lineHeight: '1.65' }],
         mono: ['var(--type-mono)', { lineHeight: '1.6', letterSpacing: '-0.02em' }],
       },

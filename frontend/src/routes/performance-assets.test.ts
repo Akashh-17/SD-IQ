@@ -8,7 +8,7 @@ const asset = (path: string) => resolve(root, "public", path.replace(/^\//, ""))
 function meta(key: string) { return html.match(new RegExp('<meta (?:name|property)="' + key + '" content="([^"]+)"'))?.[1]; }
 it("ships a real, correctly sized social image and complete sharing metadata", () => {
     expect(meta("description")?.length).toBeGreaterThan(30);
-    expect(meta("theme-color")).toBe("#0b110e");
+    expect(meta("theme-color")).toBe("#f1f3f4");
     expect(meta("og:title")).toContain("SystemIQ");
     expect(meta("og:type")).toBe("website");
     expect(meta("twitter:card")).toBe("summary_large_image");
@@ -21,7 +21,8 @@ it("ships a real, correctly sized social image and complete sharing metadata", (
 });
 it("preloads self-hosted WOFF2 fonts without changing families or weight ranges", () => {
     const fonts = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font"/g)].map(match => match[1]);
-    expect(fonts).toHaveLength(2);
+    // Geist, Geist Mono and the Archivo display face
+    expect(fonts).toHaveLength(3);
     for (const path of fonts) expect(readFileSync(asset(path)).subarray(0, 4).toString()).toBe("wOF2");
     const css = readFileSync(asset("/fonts/geist.css"), "utf8");
     expect(css).toContain("font-family: 'Geist'");

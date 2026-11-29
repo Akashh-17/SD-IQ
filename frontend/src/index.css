@@ -3,60 +3,64 @@
 @tailwind utilities;
 
 @layer base {
+  /* "Drafting table" identity. Light is the default: drafting paper,
+     graphite ink, blueprint-ink blue for actions, non-photo blue for
+     construction lines, markup red only for gaps the interviewer flags.
+     Every text pair is checked by components/ui/theme.test.ts (WCAG AA). */
   :root {
-    color-scheme: dark;
-    --color-bg: 11 17 14;
-    --color-surface: 18 26 21;
-    --color-elevated: 26 36 29;
-    --color-border: 42 56 47;
-    --color-control-border: 91 113 98;
-    --color-text: 232 238 230;
-    --color-muted: 159 176 164;
-    --color-accent: 181 237 114;
-    --color-accent-hover: 201 247 149;
-    --color-on-accent: 18 29 15;
-    --color-success: 126 218 169;
-    --color-warning: 238 197 116;
-    --color-danger: 255 153 153;
-    --radius-card: 12px;
-    --radius-control: 8px;
-    --radius-pill: 999px;
-    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.025) inset;
-    --shadow-glow: 0 0 0 1px rgb(var(--color-accent) / 0.2), 0 8px 30px -12px rgb(var(--color-accent) / 0.2);
-    --shadow-floating: 0 24px 80px rgb(0 0 0 / 0.45);
-    --scrim: rgb(0 0 0 / 0.75);
-    --type-display: clamp(3.4rem, 5.7vw, 6.4rem);
-    --type-h1: clamp(2.5rem, 4vw, 4.25rem);
-    --type-h2: clamp(1.9rem, 3vw, 3rem);
-    --type-h3: 1.5rem;
-    --type-h4: 1.125rem;
+    color-scheme: light;
+    --color-bg: 241 243 244;            /* drafting paper */
+    --color-surface: 255 255 255;       /* sheet */
+    --color-elevated: 232 235 237;      /* paper, one step down */
+    --color-border: 213 218 222;
+    --color-control-border: 122 129 136;
+    --color-text: 29 33 38;             /* graphite */
+    --color-muted: 89 96 103;           /* 2H lead */
+    --color-accent: 31 95 139;          /* blueprint ink: actions, links, progress */
+    --color-accent-hover: 23 76 112;
+    --color-on-accent: 255 255 255;
+    --color-construct: 79 163 217;      /* non-photo blue: grid and construction lines only, never text */
+    --color-success: 21 120 69;
+    --color-warning: 148 90 6;
+    --color-danger: 194 54 43;          /* markup red */
+    --radius-card: 6px;
+    --radius-control: 4px;
+    /* "Pill" controls (buttons, badges, tabs) are crisp drafting tags, not capsules */
+    --radius-pill: 4px;
+    --shadow-card: 0 1px 0 rgb(29 33 38 / 0.04);
+    --shadow-glow: 0 0 0 1px rgb(var(--color-accent) / 0.45);
+    --shadow-floating: 0 18px 48px rgb(29 33 38 / 0.14);
+    --scrim: rgb(29 33 38 / 0.42);
+    --type-display: clamp(2.6rem, 4.6vw, 5rem);
+    --type-h1: clamp(2rem, 3.3vw, 3.4rem);
+    --type-h2: clamp(1.55rem, 2.4vw, 2.4rem);
+    --type-h3: 1.375rem;
+    --type-h4: 1.0625rem;
     --type-body: 0.9375rem;
     --type-mono: 0.75rem;
   }
 
-  /* Light theme: the same green-tinted neutrals and lime identity, re-balanced
-     for a light canvas. The accent deepens to a forest green so it stays
-     readable as text and still reads as "SystemIQ green" on buttons.
-     Every pair is checked by components/ui/theme.test.ts (WCAG AA). */
-  :root[data-theme='light'] {
-    color-scheme: light;
-    --color-bg: 246 248 244;
-    --color-surface: 255 255 255;
-    --color-elevated: 237 242 234;
-    --color-border: 218 226 215;
-    --color-control-border: 124 140 128;
-    --color-text: 19 29 23;
-    --color-muted: 82 98 87;
-    --color-accent: 56 112 24;
-    --color-accent-hover: 45 93 18;
-    --color-on-accent: 255 255 255;
-    --color-success: 21 120 69;
-    --color-warning: 148 90 6;
-    --color-danger: 188 45 45;
-    --shadow-card: 0 1px 2px rgb(19 29 23 / 0.05), 0 1px 0 rgb(255 255 255 / 0.6) inset;
-    --shadow-glow: 0 0 0 1px rgb(var(--color-accent) / 0.22), 0 10px 30px -14px rgb(var(--color-accent) / 0.35);
-    --shadow-floating: 0 24px 64px rgb(19 29 23 / 0.16);
-    --scrim: rgb(19 29 23 / 0.4);
+  /* Night board: slate with chalk-white lines and the same blue grid. */
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-bg: 21 24 28;
+    --color-surface: 27 31 36;
+    --color-elevated: 34 39 45;
+    --color-border: 46 52 59;
+    --color-control-border: 107 115 124;
+    --color-text: 230 232 234;          /* chalk */
+    --color-muted: 154 161 168;
+    --color-accent: 108 180 228;
+    --color-accent-hover: 140 198 236;
+    --color-on-accent: 10 30 46;
+    --color-construct: 79 163 217;
+    --color-success: 111 208 160;
+    --color-warning: 232 193 112;
+    --color-danger: 240 138 126;
+    --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset;
+    --shadow-glow: 0 0 0 1px rgb(var(--color-accent) / 0.45);
+    --shadow-floating: 0 24px 64px rgb(0 0 0 / 0.5);
+    --scrim: rgb(0 0 0 / 0.65);
   }
 
   /* Smooth colour change when the theme is switched (not on first paint) */
@@ -68,6 +72,8 @@
   html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
   body { margin: 0; @apply bg-bg font-body text-body text-text antialiased; }
   button, input, textarea, select { font: inherit; }
+  /* Headings are lettered in Archivo, set wide like drawing labels */
+  h1, h2, h3 { font-family: theme('fontFamily.display'); font-stretch: 112%; }
   button, a, input, textarea { -webkit-tap-highlight-color: transparent; }
   button:not(:disabled), [role='tab'] { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -80,6 +86,8 @@
 }
 
 @layer components {
+  /* Display lettering: Archivo set wide, like labels on a drawing */
+  .font-display { font-stretch: 112%; }
   .card { @apply relative rounded-card border border-border bg-surface shadow-card; }
   .btn-primary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-pill bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-amber-500 disabled:opacity-60; }
   .btn-secondary { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-pill border border-border bg-transparent px-5 py-2.5 text-sm font-medium text-text transition-colors hover:bg-elevated; }
@@ -88,6 +96,35 @@
   .field-control[aria-invalid='true'] { border-color: rgb(var(--color-danger)); }
   .skip-link { @apply fixed left-4 top-4 z-[100] -translate-y-24 rounded-control bg-accent px-4 py-3 font-medium text-on-accent focus:translate-y-0; }
   .section-kicker { @apply font-mono text-[11px] uppercase tracking-[0.16em] text-muted; }
+  /* Transcript entries (interview room and report): a thin rule on the
+     left marks the speaker, blueprint ink for the interviewer */
+  .room-message { padding-left: 14px; border-left: 2px solid rgb(var(--color-border)); }
+  .room-message-ai { border-left-color: rgb(var(--color-accent)); }
+  .room-message-error { border-left-color: rgb(var(--color-danger)); }
+  /* Small caps label over a title: sheet names, cell labels */
+  .sheet-label { margin-bottom: 8px; font-family: theme('fontFamily.mono'); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--color-muted)); }
+  /* A ruled strip of figures (components/ui/Measurements.tsx) */
+  .measurements { display: grid; grid-template-columns: repeat(var(--cells), minmax(0, 1fr)); margin: 0; }
+  .measurements > div { padding: 20px 24px; border-right: 1px solid rgb(var(--color-border)); }
+  .measurements > div:last-child { border-right: 0; }
+  @media (max-width: 760px) {
+    .measurements { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .measurements > div { border-bottom: 1px solid rgb(var(--color-border)); }
+    .measurements > div:nth-child(2n) { border-right: 0; }
+    .measurements > div:nth-last-child(-n + 2):nth-child(odd), .measurements > div:last-child { border-bottom: 0; }
+  }
+  /* A small ruled strip of facts, label over value (landing hero, sign-in) */
+  .landing-facts { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin: 28px 0 0; border-top: 1px solid rgb(var(--color-border)); }
+  .landing-facts > div { min-width: 0; padding: 12px 20px 0 0; }
+  .landing-facts > div + div { padding-left: 20px; border-left: 1px solid rgb(var(--color-border)); }
+  .landing-facts dt { font-family: theme('fontFamily.mono'); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--color-muted)); }
+  .landing-facts dd { margin: 4px 0 0; font-size: 13px; font-weight: 500; }
+  @media (max-width: 480px) {
+    .landing-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .landing-facts > div { padding-right: 10px; }
+    .landing-facts > div + div { padding-left: 10px; }
+    .landing-facts dd { font-size: 12px; }
+  }
   .design-section { @apply scroll-mt-24 border-t border-border py-12 sm:py-16; }
 }
 

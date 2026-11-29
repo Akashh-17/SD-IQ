@@ -11,12 +11,13 @@ function tokens(block: string): Record<string, RGB> {
         [match[1], match.slice(2).map(Number) as RGB]
     ));
 }
-// Both themes: the dark tokens in ":root { ... }" and the light overrides in
-// ":root[data-theme='light'] { ... }". Every check below runs for each theme.
+// Both themes: the light (default) tokens in ":root { ... }" and the dark
+// "night board" overrides in ":root[data-theme='dark'] { ... }".
+// Every check below runs for each theme.
 const block = (start: string) => { const from = css.indexOf(start); return css.slice(from, css.indexOf("}", from)); };
-const dark = tokens(block(":root {"));
-const lightOverrides = tokens(block(":root[data-theme='light']"));
-const themes = { dark, light: { ...dark, ...lightOverrides } };
+const light = tokens(block(":root {"));
+const darkOverrides = tokens(block(":root[data-theme='dark']"));
+const themes = { light, dark: { ...light, ...darkOverrides } };
 
 function luminance(color: RGB) {
     const linear = color.map(value => {
@@ -52,6 +53,6 @@ for (const [theme, colors] of Object.entries(themes)) {
     });
 }
 
-it("defines a light value for every dark colour token", () => {
-    expect(Object.keys(lightOverrides).sort()).toEqual(Object.keys(dark).sort());
+it("defines a dark value for every light colour token", () => {
+    expect(Object.keys(darkOverrides).sort()).toEqual(Object.keys(light).sort());
 });

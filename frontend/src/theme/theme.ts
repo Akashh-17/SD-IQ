@@ -2,7 +2,8 @@
 // saved choice before first paint (no flash); this module keeps it in sync.
 export type Theme = "light" | "dark";
 export const THEME_STORAGE_KEY = "systemiq-theme";
-export const THEME_COLORS: Record<Theme, string> = { dark: "#0b110e", light: "#f6f8f4" };
+// Light ("drafting paper") is the default; dark is the "night board".
+export const THEME_COLORS: Record<Theme, string> = { dark: "#15181c", light: "#f1f3f4" };
 
 export function storedTheme(): Theme | null {
     try {
@@ -12,7 +13,7 @@ export function storedTheme(): Theme | null {
 }
 
 export function currentTheme(): Theme {
-    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function applyTheme(theme: Theme, { animate = false } = {}) {
