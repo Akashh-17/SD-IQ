@@ -6,7 +6,12 @@
 .auth-panel-footer { padding: 24px 40px; font-family: 'Geist Mono', ui-monospace, monospace; font-size: 10px; color: rgb(var(--color-muted)); }
 .auth-product { display: flex; min-width: 0; align-items: center; justify-content: center; padding: 64px 48px; border-left: 1px solid rgb(var(--color-border)); background: rgb(var(--color-surface)); }
 .auth-preview-canvas { overflow: hidden; background: rgb(var(--color-bg)); }
-.auth-preview-diagram { position: relative; padding: 40px 22px; background-image: radial-gradient(rgb(var(--color-muted) / 0.13) 1px, transparent 1px); background-size: 20px 20px; }
+/* Same non-photo-blue drafting grid as the whiteboard */
+.auth-preview-diagram { position: relative; padding: 40px 22px; background-color: rgb(var(--color-surface));
+  --grid-major: rgb(var(--color-construct) / .2); --grid-minor: rgb(var(--color-construct) / .08);
+  background-image: linear-gradient(to right, var(--grid-major) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px), linear-gradient(to right, var(--grid-minor) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
+  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px; }
+:root[data-theme="dark"] .auth-preview-diagram { --grid-major: rgb(var(--color-construct) / .16); --grid-minor: rgb(var(--color-construct) / .06); }
 .auth-preview-nodes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 20px; }
 .auth-preview-node { display: flex; min-height: 98px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px 4px; }
 .auth-preview-connections { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding-inline: 19%; }

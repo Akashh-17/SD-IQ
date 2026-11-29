@@ -93,9 +93,9 @@ export default function AuthForm({ mode }: { mode: AuthMode }) {
                 <Button fullWidth onClick={() => navigate("/login", { replace: true })}>Back to sign in<ArrowRight size={16} aria-hidden="true" /></Button>
             </Reveal>
             : <Reveal>
-                <p className="section-kicker mb-5">Your SystemIQ workspace</p>
+                <p className="sheet-label">{signup ? "Create account" : "Sign in"}</p>
                 <h1 className="text-h2">{signup ? "Create your account." : "Welcome back."}</h1>
-                <p className="mb-8 mt-3 text-sm leading-relaxed text-muted">{signup ? "A space to practice, explore, and improve your system design thinking." : "Pick up the conversation. Your next iteration is waiting."}</p>
+                <p className="mb-8 mt-3 text-sm leading-relaxed text-muted">{signup ? "Use your email and a password. Your interviews, reports and history stay in your account." : "Your interviews, reports and history are where you left them."}</p>
                 <form noValidate onSubmit={submit} aria-label={signup ? "Create account" : "Sign in"} aria-busy={loading !== null} className="space-y-5">
                     <Input ref={emailInput} id="auth-email" name="email" type="email" inputMode="email" label="Email address" icon={Mail} autoComplete="username" autoCapitalize="none" spellCheck={false} required
                         value={email} disabled={Boolean(authConfigurationError) || loading !== null} placeholder="you@example.com" error={touched.email ? errors.email : undefined}
