@@ -4,15 +4,13 @@
 
 ### AI-Powered System Design Interview Simulator
 
-*Practice system design interviews with an AI interviewer that asks follow-ups, reads your architecture diagram, and scores you against a real rubric.*
+_Practice system design interviews with an AI interviewer that asks follow-ups, reads your architecture diagram, and scores you against a real rubric._
 
 ![Node.js](https://img.shields.io/badge/Node.js-18+-339933?style=for-the-badge&logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-FF6B35?style=for-the-badge)
 ![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-
-**[Live Demo](https://system-iq.vercel.app)**
 
 </div>
 
@@ -23,6 +21,7 @@
 SystemIQ is a full-stack web app that simulates a system design interview. You pick a problem and a target level, explain your design by typing or speaking, draw the architecture on a live whiteboard, and get a detailed report at the end.
 
 **How a session works:**
+
 1. **Pick a problem and level.** Choose from TinyURL, Instagram, Uber, Google Drive or a Chat App, at SDE1 or SDE2 difficulty.
 2. **The interview runs in stages.** The AI interviewer moves through requirements, high-level design, deep dive, scaling and trade-offs, then wraps up.
 3. **Draw your architecture.** Sketch on an Excalidraw whiteboard: drag in clients, load balancers, services, caches, queues, databases, storage, search and CDNs, connect them with arrows, and add your own shapes, zones and notes.
@@ -34,29 +33,31 @@ SystemIQ is a full-stack web app that simulates a system design interview. You p
 ## ⚙️ Tech Stack
 
 ### Backend: `/backend`
-| Technology | Role |
-|---|---|
-| **Node.js** (ESM) + **Express 5** | REST API server |
-| **LangGraph** (`@langchain/langgraph`) | Multi-agent state machine that runs the interview |
-| **LangChain** + **OpenRouter** | LLM calls through an OpenAI-compatible API (any OpenRouter model, default `nvidia/nemotron-3.5-super-vl:free`), with timeouts and retries |
-| **PostgreSQL** (`@langchain/langgraph-checkpoint-postgres`) | Saves LangGraph state so interviews survive restarts |
-| **Upstash Redis** | Live session store (transcript, diagram, scores) during an interview |
-| **Supabase** | Auth (JWT verification) and Postgres for interviews, reports and diagrams |
-| **Groq Whisper** (`whisper-large-v3-turbo`) | Speech-to-text for voice answers |
-| **Zod** | Schemas that validate every agent's structured output |
-| **Multer** | Handles audio uploads |
+
+| Technology                                                  | Role                                                                                                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Node.js** (ESM) + **Express 5**                           | REST API server                                                                                                                           |
+| **LangGraph** (`@langchain/langgraph`)                      | Multi-agent state machine that runs the interview                                                                                         |
+| **LangChain** + **OpenRouter**                              | LLM calls through an OpenAI-compatible API (any OpenRouter model, default `nvidia/nemotron-3.5-super-vl:free`), with timeouts and retries |
+| **PostgreSQL** (`@langchain/langgraph-checkpoint-postgres`) | Saves LangGraph state so interviews survive restarts                                                                                      |
+| **Upstash Redis**                                           | Live session store (transcript, diagram, scores) during an interview                                                                      |
+| **Supabase**                                                | Auth (JWT verification) and Postgres for interviews, reports and diagrams                                                                 |
+| **Groq Whisper** (`whisper-large-v3-turbo`)                 | Speech-to-text for voice answers                                                                                                          |
+| **Zod**                                                     | Schemas that validate every agent's structured output                                                                                     |
+| **Multer**                                                  | Handles audio uploads                                                                                                                     |
 
 ### Frontend: `/frontend`
-| Technology | Role |
-|---|---|
-| **React 19** + **TypeScript** + **Vite** | UI framework and build tool |
-| **Excalidraw** | Hand-drawn architecture whiteboard (component library, arrows, shapes, pen, PNG/SVG export) |
-| **react-resizable-panels** | Split-pane interview layout (chat and diagram) |
-| **Recharts** | Score-trend and progress charts |
-| **Framer Motion** | Animations and transitions |
-| **Tailwind CSS 3** | Styling |
-| **Supabase JS** | Client-side sign-up, login and session handling |
-| **MediaRecorder / Web Speech API** | Records the mic in the browser and reads AI replies aloud |
+
+| Technology                               | Role                                                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **React 19** + **TypeScript** + **Vite** | UI framework and build tool                                                                 |
+| **Excalidraw**                           | Hand-drawn architecture whiteboard (component library, arrows, shapes, pen, PNG/SVG export) |
+| **react-resizable-panels**               | Split-pane interview layout (chat and diagram)                                              |
+| **Recharts**                             | Score-trend and progress charts                                                             |
+| **Framer Motion**                        | Animations and transitions                                                                  |
+| **Tailwind CSS 3**                       | Styling                                                                                     |
+| **Supabase JS**                          | Client-side sign-up, login and session handling                                             |
+| **MediaRecorder / Web Speech API**       | Records the mic in the browser and reads AI replies aloud                                   |
 
 ---
 
@@ -72,16 +73,16 @@ input ─▶ graphAnalyzer ─▶ intent ─▶ orchestrator ─┬─▶ evalua
                                                   └──────────────▶ conversationManager ─▶ interviewer ─▶ END
 ```
 
-| Node | What it does |
-|---|---|
-| `greeting` | Loads the problem's knowledge base and opens the interview |
-| `input` | Adds the candidate's latest message to the state |
-| `graphAnalyzer` | Compares the current whiteboard with the problem's expected architecture and with what the candidate has said |
-| `intent` | Classifies the message as `answer`, `question`, `clarification`, `acknowledgement`, `small_talk`, `graph_update` or `wrapup` |
-| `orchestrator` | Sends real answers to the evaluator and everything else straight to the conversation manager |
-| `evaluator` | Scores the answer against the problem's rubric and tracks strengths, weaknesses and concepts covered |
-| `conversationManager` | Picks the next move (follow up, move on, give a hint or wrap up) and sets the tone |
-| `interviewer` | Writes the next question for the current stage and objective |
+| Node                  | What it does                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `greeting`            | Loads the problem's knowledge base and opens the interview                                                                   |
+| `input`               | Adds the candidate's latest message to the state                                                                             |
+| `graphAnalyzer`       | Compares the current whiteboard with the problem's expected architecture and with what the candidate has said                |
+| `intent`              | Classifies the message as `answer`, `question`, `clarification`, `acknowledgement`, `small_talk`, `graph_update` or `wrapup` |
+| `orchestrator`        | Sends real answers to the evaluator and everything else straight to the conversation manager                                 |
+| `evaluator`           | Scores the answer against the problem's rubric and tracks strengths, weaknesses and concepts covered                         |
+| `conversationManager` | Picks the next move (follow up, move on, give a hint or wrap up) and sets the tone                                           |
+| `interviewer`         | Writes the next question for the current stage and objective                                                                 |
 
 Each agent in `src/agents/<name>/` has its own `prompt.js`, `schema.js` (a Zod output contract) and `agent.js`. That keeps prompts, output contracts and orchestration separate.
 
@@ -91,13 +92,13 @@ Diagram analysis is **debounced**. When the canvas changes, the backend waits br
 
 Each problem is a folder in [`backend/src/knowledge/`](backend/src/knowledge) with five JSON files:
 
-| File | Contents |
-|---|---|
-| `problem.json` | Title, difficulty, description, functional and non-functional requirements, constraints |
-| `interview.json` | Stages, objectives and question flow |
-| `evaluation.json` | Scoring rubric and the concepts expected at each stage |
-| `architecture.json` | Reference architecture and components |
-| `graph.json` | The expected diagram nodes and edges used in diagram analysis |
+| File                | Contents                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `problem.json`      | Title, difficulty, description, functional and non-functional requirements, constraints |
+| `interview.json`    | Stages, objectives and question flow                                                    |
+| `evaluation.json`   | Scoring rubric and the concepts expected at each stage                                  |
+| `architecture.json` | Reference architecture and components                                                   |
+| `graph.json`        | The expected diagram nodes and edges used in diagram analysis                           |
 
 To **add a problem**, create a new folder with those five files. The `/api/problems` endpoint finds it automatically.
 
@@ -138,25 +139,26 @@ SystemIQ/
 
 Routes marked 🔒 need an `Authorization: Bearer <supabase-access-token>` header.
 
-| Method | Route | Auth | Description |
-|---|---|---|---|
-| `POST` | `/api/interview/start` | 🔒 | Create a session for a `problemId` and `difficulty`. Returns `interviewId` |
-| `POST` | `/api/interview/initialize` | 🔒 | Start the agent graph and return the greeting |
-| `POST` | `/api/interview/message` | 🔒 | Send a candidate message through the graph and get the interviewer's reply |
-| `POST` | `/api/interview/graph` | 🔒 | Save the current whiteboard (nodes and edges) |
-| `GET` | `/api/interview/state/:interviewId` | 🔒 | Get the live interview state (stage, progress, diagram analysis) |
-| `POST` | `/api/interview/end` | 🔒 | End the interview, generate the report and save it to Supabase |
-| `GET` | `/api/history` | 🔒 | List the signed-in user's past interviews |
-| `GET` | `/api/report/:interviewId` | | Get the report for a completed interview |
-| `GET` | `/api/problems` | | List all problems |
-| `GET` | `/api/problems/:problemId` | | Get a single problem |
-| `POST` | `/api/voice/transcribe` | | Upload audio (`multipart/form-data`, field `audio`) and get `{ transcript }` back |
+| Method | Route                               | Auth | Description                                                                       |
+| ------ | ----------------------------------- | ---- | --------------------------------------------------------------------------------- |
+| `POST` | `/api/interview/start`              | 🔒   | Create a session for a `problemId` and `difficulty`. Returns `interviewId`        |
+| `POST` | `/api/interview/initialize`         | 🔒   | Start the agent graph and return the greeting                                     |
+| `POST` | `/api/interview/message`            | 🔒   | Send a candidate message through the graph and get the interviewer's reply        |
+| `POST` | `/api/interview/graph`              | 🔒   | Save the current whiteboard (nodes and edges)                                     |
+| `GET`  | `/api/interview/state/:interviewId` | 🔒   | Get the live interview state (stage, progress, diagram analysis)                  |
+| `POST` | `/api/interview/end`                | 🔒   | End the interview, generate the report and save it to Supabase                    |
+| `GET`  | `/api/history`                      | 🔒   | List the signed-in user's past interviews                                         |
+| `GET`  | `/api/report/:interviewId`          |      | Get the report for a completed interview                                          |
+| `GET`  | `/api/problems`                     |      | List all problems                                                                 |
+| `GET`  | `/api/problems/:problemId`          |      | Get a single problem                                                              |
+| `POST` | `/api/voice/transcribe`             |      | Upload audio (`multipart/form-data`, field `audio`) and get `{ transcript }` back |
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - **Node.js 18+**
 - A **Supabase** project (for auth and the database)
 - A **PostgreSQL** connection string for the LangGraph checkpointer. Your Supabase database's connection string works.
@@ -173,75 +175,21 @@ cd SD-IQ
 
 ### 2. Create the Supabase tables
 
-Run this in the Supabase SQL editor:
+The schema lives in versioned SQL migrations in [`supabase/migrations/`](supabase/migrations). Apply them in filename order, either with the [Supabase CLI](https://supabase.com/docs/guides/cli) (`supabase db push`) or by running each file in the Supabase SQL editor:
 
-```sql
-create table interviews (
-  id                 uuid primary key default gen_random_uuid(),
-  interview_id       text unique not null,
-  user_id            uuid references auth.users(id),
-  title              text,
-  difficulty         text,
-  problem_difficulty text,
-  status             text,
-  overall_score      numeric,
-  started_at         timestamptz default now(),
-  completed_at       timestamptz
-);
+| Migration | What it creates |
+|---|---|
+| `20261123000100_core_tables.sql` | `interviews`, `reports` and `graphs`, a history index, one report and one whiteboard per interview, and row-level security (users can read only their own rows; only the backend can write) |
+| `20261123000200_custom_problems.sql` | `custom_problems` for **Practice any topic**, with the same owner-only read policy |
+| `20261123000300_complete_interview.sql` | `complete_interview()`, which saves a finished interview, its whiteboard and its report in one transaction |
 
-create table reports (
-  id               uuid primary key default gen_random_uuid(),
-  interview_id     uuid references interviews(id) on delete cascade,
-  summary          text,
-  strengths        jsonb,
-  weaknesses       jsonb,
-  recommendations  jsonb,
-  stage_breakdown  jsonb,
-  transcript       jsonb,
-  report           jsonb,
-  created_at       timestamptz default now()
-);
-
-create table graphs (
-  id           uuid primary key default gen_random_uuid(),
-  interview_id uuid references interviews(id) on delete cascade,
-  graph        jsonb,
-  analysis     jsonb,
-  created_at   timestamptz default now()
-);
-```
+Every statement is idempotent (`if not exists` / `or replace`), so the files are also safe to run on a database created from older versions of this README.
 
 You don't need to create the LangGraph checkpoint tables. The backend creates them on first start.
 
 ### Custom practice topics
 
-Run this SQL in your own Supabase project before using **Practice any topic** in real mode. The backend saves validated knowledge packs with its service role; clients can read only their own brief metadata and cannot insert or modify the grading material directly.
-
-```sql
-create table if not exists public.custom_problems (
-  id         text primary key check (id ~ '^custom_[0-9a-f]{32}$'),
-  user_id    uuid not null references auth.users(id) on delete cascade,
-  topic      text not null check (char_length(trim(topic)) between 3 and 120),
-  slug       text not null,
-  knowledge  jsonb not null check (jsonb_typeof(knowledge) = 'object'),
-  created_at timestamptz not null default now(),
-  unique (user_id, slug)
-);
-
-create index if not exists custom_problems_user_created_idx
-  on public.custom_problems (user_id, created_at desc);
-
-alter table public.custom_problems enable row level security;
-revoke all on table public.custom_problems from public, anon, authenticated;
-grant select (id, user_id, topic, slug, created_at)
-  on table public.custom_problems to authenticated;
-grant all on table public.custom_problems to service_role;
-
-drop policy if exists "Read own custom problems" on public.custom_problems;
-create policy "Read own custom problems"
-  on public.custom_problems for select to authenticated
-  using ((select auth.uid()) = user_id);
-```
+The `custom_problems` migration above must be applied before using **Practice any topic** in real mode. The backend saves validated knowledge packs with its service role; clients can read only their own brief metadata and cannot insert or modify the grading material directly.
 
 The problem picker accepts a high-level system design topic of 3–120 characters. It classifies the request, reuses a clear match from the built-ins or your own saved problems, or generates all five knowledge files. The pack must pass the same schema and cross-file checks as built-in knowledge; one invalid result is regenerated once. Requests are limited to five per hour per signed-in user. Low-level/OOP topics receive a suggested high-level version.
 
@@ -262,17 +210,17 @@ Copy the example file and fill it in. Every variable is explained in [`backend/.
 cp .env.example .env
 ```
 
-| Variable | Required | Notes |
-|---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Yes | Project Settings → API. The service role key is secret; keep it on the backend only. |
-| `DATABASE_URL` | Yes | Supabase → Connect → **Session pooler** string |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Yes | Upstash database → REST API |
-| `OPENROUTER_API_KEY` | Yes | openrouter.ai → Keys |
-| `OPENROUTER_MODEL` | Recommended | Needs the provider prefix and tool-calling support. Defaults to `nvidia/nemotron-3.5-super-vl:free`. |
-| `OPENROUTER_FAST_MODEL` | Optional | A faster model for intent and conversation style. Defaults to `OPENROUTER_MODEL`. |
-| `GROQ_API_KEY` | For voice | console.groq.com → API Keys |
-| `CORS_ORIGINS` | For deployment | Comma-separated frontend URLs. Defaults to `http://localhost:5173`. |
-| `LOG_TO_FILE` | Optional | Set to `false` in production |
+| Variable                                             | Required       | Notes                                                                                                |
+| ---------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`          | Yes            | Project Settings → API. The service role key is secret; keep it on the backend only.                 |
+| `DATABASE_URL`                                       | Yes            | Supabase → Connect → **Session pooler** string                                                       |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Yes            | Upstash database → REST API                                                                          |
+| `OPENROUTER_API_KEY`                                 | Yes            | openrouter.ai → Keys                                                                                 |
+| `OPENROUTER_MODEL`                                   | Recommended    | Needs the provider prefix and tool-calling support. Defaults to `nvidia/nemotron-3.5-super-vl:free`. |
+| `OPENROUTER_FAST_MODEL`                              | Optional       | A faster model for intent and conversation style. Defaults to `OPENROUTER_MODEL`.                    |
+| `GROQ_API_KEY`                                       | For voice      | console.groq.com → API Keys                                                                          |
+| `CORS_ORIGINS`                                       | For deployment | Comma-separated frontend URLs. Defaults to `http://localhost:5173`.                                  |
+| `LOG_TO_FILE`                                        | Optional       | Set to `false` in production                                                                         |
 
 The default model is the [free NVIDIA Nemotron endpoint](https://openrouter.ai/nvidia/nemotron-3.5-super-vl:free), verified against OpenRouter’s catalog on 2026-11-09 for tool calling and JSON-schema output. It still needs `OPENROUTER_API_KEY` and is subject to free-model rate limits and availability. There is no automatic paid-model fallback. Reasoning is disabled for this endpoint to preserve the short classification output budget. Explicit model environment overrides remain supported.
 
