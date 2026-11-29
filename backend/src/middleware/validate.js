@@ -6,9 +6,25 @@ import { z } from "zod";
 // value so controllers only see validated input.
 // =====================================================
 
-export function validate({ body, params }) {
+export function validate({ body, params, query }) {
 
     return (req, res, next) => {
+
+        // Express 5 makes req.query read-only, so the parsed
+        // query goes on req.validatedQuery instead.
+        if (query) {
+
+            const result = query.safeParse(req.query ?? {});
+
+            if (!result.success) {
+
+                return badRequest(res, result.error);
+
+            }
+
+            req.validatedQuery = result.data;
+
+        }
 
         if (params) {
 
@@ -70,6 +86,15 @@ export const interviewId = z.string().uuid();
 export const problemId = z.string().regex(/^[a-z0-9_]{1,64}$/);
 
 export const Schemas = {
+
+    // History pages: ?limit=1..100 (default 50) and ?cursor=<offset>
+    historyQuery: z.object({
+
+        limit: z.coerce.number().int().min(1).max(100).default(50),
+
+        cursor: z.coerce.number().int().min(0).max(100000).default(0)
+
+    }),
 
     customProblem: z.object({
 

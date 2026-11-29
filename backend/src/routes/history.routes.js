@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { auth } from "../middleware/auth.js";
+import { validate, Schemas } from "../middleware/validate.js";
 import { supabase } from "../config/supabase.js";
 import { redis } from "../config/redis.js";
 import { SessionService } from "../services/interview/session.service.js";
@@ -20,10 +21,18 @@ function scoreOnly(value) {
 
 // Keep history compatible with existing clients; enrich each owned row
 // with scores only. Never return report transcripts or candidate answers.
-router.get("/", auth, async (req, res) => {
+//
+// Paginated so each request does bounded work (one page of rows, its
+// reports, and Redis reads only for that page's active rows) and never
+// depends on the database API's own row cap. The body stays a plain array;
+// when more rows exist, X-Next-Cursor holds the cursor for the next page.
+router.get("/", auth, validate({ query: Schemas.historyQuery }), async (req, res) => {
 
     try {
 
+        const { limit, cursor } = req.validatedQuery;
+
+        // One extra row tells us whether another page exists.
         const { data, error } = await supabase
 
             .from("interviews")
@@ -32,11 +41,17 @@ router.get("/", auth, async (req, res) => {
 
             .eq("user_id", req.user.id)
 
-            .order("started_at", { ascending: false });
+            .order("started_at", { ascending: false })
+
+            .order("id", { ascending: false })
+
+            .range(cursor, cursor + limit);
 
         if (error) throw error;
 
-        const interviews = data ?? [];
+        const interviews = (data ?? []).slice(0, limit);
+
+        if ((data ?? []).length > limit) res.setHeader("X-Next-Cursor", String(cursor + limit));
 
         const stages = new Map();
 

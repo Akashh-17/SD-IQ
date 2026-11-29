@@ -86,3 +86,25 @@ it("cleans up the Redis session when active registration fails", async () => {
         expect(await SessionService.get(id)).toBeNull();
     } finally { spy.mockRestore(); created.mockRestore(); }
 });
+
+it("pages through history newest first with a bounded page size", async () => {
+    const day = index => new Date(Date.UTC(2026, 0, 1 + index)).toISOString();
+    await supabase.from("interviews").insert(Array.from({ length: 5 }, (_, index) => ({
+        id: `row-${index}`, interview_id: `interview-${index}`, user_id: "a", status: "COMPLETED", started_at: day(index)
+    })));
+    await supabase.from("interviews").insert({ id: "row-other", interview_id: "other", user_id: "b", status: "COMPLETED", started_at: day(9) });
+    const page = cursor => request(app).get(`/api/history?limit=2${cursor ? `&cursor=${cursor}` : ""}`).set("Authorization", auth("a"));
+    const first = await page();
+    expect(first.body.map(row => row.interview_id)).toEqual(["interview-4", "interview-3"]);
+    expect(first.headers["x-next-cursor"]).toBe("2");
+    const second = await page(first.headers["x-next-cursor"]);
+    expect(second.body.map(row => row.interview_id)).toEqual(["interview-2", "interview-1"]);
+    const last = await page(second.headers["x-next-cursor"]);
+    expect(last.body.map(row => row.interview_id)).toEqual(["interview-0"]);
+    expect(last.headers["x-next-cursor"]).toBeUndefined();
+    // No query: default page of 50, same plain-array body as before
+    expect((await history()).body).toHaveLength(5);
+    for (const query of ["limit=0", "limit=101", "cursor=-1", "limit=abc"]) {
+        expect((await request(app).get(`/api/history?${query}`).set("Authorization", auth("a"))).status).toBe(400);
+    }
+});
