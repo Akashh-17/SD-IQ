@@ -1,7 +1,5 @@
-import { logError } from "../utils/logger.js";
 import { generateInterviewerResponse } from "../agents/interviewer/agent.js";
 import { buildInterviewerContext } from "../services/contextBuilder.js";
-import { ReportService } from "../services/report/report.service.js";
 import { log } from "../utils/logger.js";
 import { buildMemory } from "../services/memoryBuilder.js";
 
@@ -104,98 +102,11 @@ ${firstStage.entryQuestion}`
 
     // =====================================================
     // Interview Finished
+    // The closing reply is returned like any other reply. The
+    // conversation manager has already set interview.completed;
+    // InterviewService starts the report job once this turn is saved,
+    // through the same background path as the End button.
     // =====================================================
-
-    if (
-
-        state.conversation?.decision === "END_INTERVIEW" &&
-
-        !state.interview.reportGenerated
-
-    ) {
-
-        try {
-
-            config?.signal?.throwIfAborted();
-
-            // The final user answer must be in the report before Redis is removed.
-            await config?.configurable?.beforeReport?.();
-
-            const report = await ReportService.generate(
-
-                state.interview.interviewId,
-
-                state
-
-            );
-
-            if (!config?.configurable?.streamInterview) log("REPORT GENERATED", report);
-
-            return {
-
-                interview: {
-
-                    ...state.interview,
-
-                    completed: true,
-
-                    reportGenerated: true,
-
-                    currentQuestion: response
-
-                },
-
-                report,
-
-                messages: [
-
-                    {
-
-                        role: "assistant",
-
-                        content: response
-
-                    }
-
-                ]
-
-            };
-
-        }
-
-        catch (err) {
-
-            if (config?.signal?.aborted) throw err;
-
-            logError("REPORT ERROR", err);
-
-            return {
-
-                interview: {
-
-                    ...state.interview,
-
-                    currentQuestion: response
-
-                },
-
-                messages: [
-
-                    {
-
-                        role: "assistant",
-
-                        content: response
-
-                    }
-
-                ]
-
-            };
-
-        }
-
-    }
 
     // =====================================================
     // Normal Response

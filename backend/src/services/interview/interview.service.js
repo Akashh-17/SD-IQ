@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import { redis } from "../../config/redis.js";
+import { logError } from "../../utils/logger.js";
 
 import { agent } from "../../controllers/interview.controller.js";
 import { SessionService } from "./session.service.js";
+import { ReportService } from "../report/report.service.js";
 import { GraphService } from "../graph/graph.service.js";
 import { loadKnowledge } from "../knowledgeLoader.js";
 import { analyzeGraph } from "../../nodes/graphNode.js";
@@ -41,6 +43,14 @@ async function oncePerTurn(interviewId, message, options, run) {
     }
 }
 
+
+// The turn is already saved when this runs. If the job can't even be
+// queued (e.g. Redis is briefly down), don't fail the turn: the report
+// page shows "failed" and its Retry button starts the job again.
+async function startReport(interviewId) {
+    try { await ReportService.start(interviewId); }
+    catch (error) { logError("[Report] Could not start report job", error); }
+}
 
 export class InterviewService {
 
@@ -164,7 +174,6 @@ export class InterviewService {
 
         const reply = result.messages?.at(-1)?.content;
 
-        // No-op if the session was closed by report generation
         await SessionService.appendTranscript(
 
             interviewId,
@@ -176,11 +185,18 @@ export class InterviewService {
 
         );
 
+        // The interview ended this turn: start the report job now that the
+        // whole transcript is saved (the same background path as End).
+        const completed = Boolean(result.interview?.completed);
+
+        if (completed) await startReport(interviewId);
+
         return {
 
             reply,
 
-            completed: Boolean(result.interview?.reportGenerated)
+            // The report page polls the job status
+            completed
 
         };
 
@@ -205,8 +221,7 @@ export class InterviewService {
                 const graph = await this.ensureGraphAnalysis(interviewId);
                 signal?.throwIfAborted();
 
-                // Defer transcript writes until generation has finished. Wrap-up
-                // invokes this once before report persistence deletes the session.
+                // Defer transcript writes until generation has finished.
                 let userWrite;
                 const saveUser = () => userWrite ??= SessionService.appendTranscript(
                     interviewId, { role: "user", content: message }
@@ -217,7 +232,7 @@ export class InterviewService {
                     const stream = await agent.stream(
                         { knowledge, candidate: { latestMessage: message }, graph },
                         {
-                            configurable: { thread_id: interviewId, streamInterview: true, beforeReport: saveUser },
+                            configurable: { thread_id: interviewId, streamInterview: true },
                             signal,
                             streamMode: ["updates", "custom"]
                         }
@@ -239,7 +254,9 @@ export class InterviewService {
                     if (typeof reply !== "string") throw new Error("The interviewer did not return a reply.");
                     await saveUser();
                     await SessionService.appendTranscript(interviewId, { role: "assistant", content: reply });
-                    return { reply, completed: Boolean(result.interview?.reportGenerated) };
+                    const completed = Boolean(result.interview?.completed);
+                    if (completed) await startReport(interviewId);
+                    return { reply, completed };
                 } catch (error) {
                     // Discard partial evaluator/stage checkpoints when no transcript
                     // or report has been committed. Continue from the previous turn.

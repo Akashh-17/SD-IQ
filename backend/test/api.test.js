@@ -7,6 +7,7 @@ import historyRoutes from "../src/routes/history.routes.js";
 import { initializeAgent } from "../src/controllers/interview.controller.js";
 import { redis } from "../src/config/redis.js";
 import { supabase } from "../src/config/supabase.js";
+import { drainReports } from "./helpers/reports.js";
 import { llm } from "../src/services/llm.js";
 const app = express(); app.use(express.json());
 app.use("/api/interview", interviewRoutes); app.use("/api/report", reportRoutes); app.use("/api/history", historyRoutes);
@@ -74,9 +75,12 @@ it("runs a full interview through real routes and LangGraph, including wrap-up",
     }
     const final = await post("message", { interviewId, message: "let's wrap up" });
     expect(final.status).toBe(200); expect(final.body.completed).toBe(true);
+    await drainReports();
     const report = await get(`/api/report/${interviewId}`); expect(report.status).toBe(200);
     expect(report.body.report.overallScore).toBe(7);
-    expect(report.body.report.transcript.at(-1).content).toBe("let's wrap up");
+    // The closing interviewer reply is saved too, after the final answer.
+    expect(report.body.report.transcript.at(-2)).toEqual({ role: "user", content: "let's wrap up" });
+    expect(report.body.report.transcript.at(-1).role).toBe("assistant");
     expect((await get(`/api/report/${interviewId}`, "b")).status).toBe(404);
 });
 it("stores the full whiteboard drawing apart from the AI graph and keeps it in the report", async () => {
@@ -96,6 +100,7 @@ it("stores the full whiteboard drawing apart from the AI graph and keeps it in t
     expect((await get(`/api/interview/state/${interviewId}`)).body.scene).toEqual(scene);
     expect((await post("graph", { interviewId, graph: { ...graph, scene: { elements: [{ id: "x" }] } } })).status).toBe(400);
     await post("message", { interviewId, message: "let's wrap up" });
+    await drainReports();
     const report = await get(`/api/report/${interviewId}`);
     expect(report.status).toBe(200);
     expect(report.body.graph.scene).toEqual(scene);

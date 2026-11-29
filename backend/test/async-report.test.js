@@ -80,7 +80,38 @@ it("recognizes a report produced by the agent's wrap-up path", async () => {
     const id = await start();
     const result = await post("message", { interviewId: id, message: "let's wrap up" });
     expect(result.body.completed).toBe(true);
+    // Wrap-up uses the same background job as End: no duplicate generation.
+    const end = await post("end", { interviewId: id });
+    expect([200, 202]).toContain(end.status);
+    await drain();
     expect((await status(id)).body).toEqual({ status: "ready" });
+    expect(supabase.tables.reports).toHaveLength(1);
+});
+
+it("finishes an accepted job after the process that accepted it stopped", async () => {
+    const id = await start();
+    // What a crash leaves behind: the job is recorded, its locks have expired.
+    await redis.sadd("report:pending", id);
+    await ReportService.writeStatus(id, "generating");
+    expect((await status(id)).body).toEqual({ status: "generating" });
+    expect(await ReportService.recoverInterrupted()).toEqual([id]);
+    await drain();
+    expect((await status(id)).body).toEqual({ status: "ready" });
+    expect(await redis.smembers("report:pending")).toEqual([]);
+    // Nothing left to recover; running it again is a no-op.
+    expect(await ReportService.recoverInterrupted()).toEqual([]);
+});
+
+it("leaves a running job alone and gives up after repeated interruptions", async () => {
+    const id = await start();
+    await redis.sadd("report:pending", id);
+    await redis.set(`lock:report:${id}`, Date.now(), { ex: 60 });
+    expect(await ReportService.recoverInterrupted()).toEqual([]);
+    await redis.del(`lock:report:${id}`);
+    await redis.set(`report:${id}:attempts`, 3);
+    expect(await ReportService.recoverInterrupted()).toEqual([]);
+    expect(await redis.smembers("report:pending")).toEqual([]);
+    expect((await status(id)).body.status).toBe("failed");
 });
 
 it("reuses generated output after a persistence failure instead of calling the LLM twice", async () => {
@@ -94,4 +125,14 @@ it("reuses generated output after a persistence failure instead of calling the L
     await post("end", { interviewId: id }); await drain();
     expect((await status(id)).body.status).toBe("ready");
     expect(model).toHaveBeenCalledTimes(1); expect(supabase.tables.reports).toHaveLength(1);
+});
+
+it("keeps a saved wrap-up turn successful when the report job cannot be queued, and End retries it", async () => {
+    const id = await start();
+    vi.spyOn(ReportService, "start").mockRejectedValueOnce(new Error("redis unavailable"));
+    const result = await post("message", { interviewId: id, message: "let's wrap up" });
+    expect(result.status).toBe(200); expect(result.body.completed).toBe(true);
+    expect((await status(id)).body.status).toBe("failed");
+    expect((await post("end", { interviewId: id })).status).toBe(202); await drain();
+    expect((await status(id)).body.status).toBe("ready");
 });

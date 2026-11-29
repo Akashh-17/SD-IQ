@@ -13,6 +13,7 @@ import interviewRoutes from "../src/routes/interview.routes.js";
 import reportRoutes from "../src/routes/report.routes.js";
 import { initializeAgent, agent } from "../src/controllers/interview.controller.js";
 import { redis } from "../src/config/redis.js";
+import { drainReports } from "./helpers/reports.js";
 import { supabase } from "../src/config/supabase.js";
 
 const ids = ["chat_app", "google_drive", "instagram", "news_feed", "notification_system", "rate_limiter", "uber", "url_shortener"];
@@ -105,6 +106,7 @@ it.each(["rate_limiter", "notification_system", "news_feed"])("starts and comple
         const result = await post("message", { interviewId, message: "I would use explicit state ownership, idempotent operations and bounded recovery, and quantify the workload before choosing partitions." });
         expect(result.status).toBe(200); expect(result.body.completed).toBe(index === STAGE_NAMES.length - 1);
     }
+    await drainReports();
     const report = await request(app).get(`/api/report/${interviewId}`).set("Authorization", "Bearer mock-token-content-user");
     expect(report.status).toBe(200); expect(report.body.report.stageBreakdown.map(stage => stage.stage)).toEqual(STAGE_NAMES);
 });

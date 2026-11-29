@@ -12,6 +12,7 @@ import problemRoutes from "./src/routes/problem.routes.js";
 import voiceRoutes from "./src/routes/voice.routes.js";
 import healthRoutes from "./src/routes/health.routes.js";
 import { initializeAgent } from "./src/controllers/interview.controller.js";
+import { ReportService } from "./src/services/report/report.service.js";
 
 export const app = express();
 app.use(requestId);
@@ -26,7 +27,7 @@ const corsOrigins = (process.env.CORS_ORIGINS ?? "http://localhost:5173")
 app.use(cors({
   origin: corsOrigins,
   credentials: true,
-  exposedHeaders: ["X-Request-Id"]
+  exposedHeaders: ["X-Request-Id", "X-Next-Cursor"]
 }));
 // 1MB: room for a full whiteboard drawing (Upstash also caps requests at 1MB)
 app.use(express.json({ limit: "1mb" }));
@@ -52,6 +53,10 @@ const PORT = process.env.PORT || 5000;
 export async function startServer() {
     try {
         await initializeAgent();
+
+        // Finish report jobs that a previous process accepted but never
+        // completed (crash, deploy), then keep checking every minute.
+        ReportService.startRecovery();
 
         return app.listen(PORT, () => {
             logger.info({ event: "server.start", port: Number(PORT) }, "Server started");

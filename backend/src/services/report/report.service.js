@@ -1,5 +1,5 @@
 import { redis } from "../../config/redis.js";
-import { logError } from "../../utils/logger.js";
+import { logError, logInfo } from "../../utils/logger.js";
 import { SessionService } from "../interview/session.service.js";
 import { PersistenceService } from "../interview/persistence.service.js";
 import { generateInterviewReport } from "./reportGenerator.js";
@@ -13,11 +13,28 @@ const STATUS_TTL_SECONDS = 24 * 60 * 60;
 const JOB_TTL_SECONDS = LOCK_TTL_SECONDS + 30;
 const SAFE_FAILURE = "Report generation failed. Please try again.";
 
+// Accepted report jobs that have not finished yet (a Redis set).
+const PENDING_KEY = "report:pending";
+const MAX_RECOVERY_ATTEMPTS = 3;
+const RECOVERY_INTERVAL_MS = 60 * 1000;
+const attemptsKey = (interviewId) => `report:${interviewId}:attempts`;
+
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// The agent's final state for this interview, from the checkpointer.
+// Imported lazily: the agent graph is built at startup.
+async function loadAgentState(interviewId) {
+    const { agent } = await import("../../controllers/interview.controller.js");
+    const snapshot = await agent.getState({ configurable: { thread_id: interviewId } });
+    if (!snapshot?.values?.interview) throw new Error("Interview state not found.");
+    return snapshot.values;
+}
 
 export class ReportService {
 
-    // Jobs live in this process; Redis coordinates admission across replicas.
+    // Running jobs live in this process; Redis coordinates admission across
+    // replicas and remembers accepted jobs (PENDING_KEY) so a restart can
+    // finish them.
     static jobs = new Set();
 
     static statusKey(interviewId) {
@@ -38,18 +55,28 @@ export class ReportService {
         catch (failure) { logError(failure); }
     }
 
-    static async status(interviewId) {
-        if (await this.findSaved(interviewId)) return { status: "ready" };
-        const record = await redis.get(this.statusKey(interviewId));
+    static async isRunning(interviewId) {
         const [queued, generating] = await Promise.all([
             redis.exists(`lock:report-job:${interviewId}`),
             redis.exists(`lock:report:${interviewId}`)
         ]);
-        if (queued || generating) return { status: "generating" };
+        return Boolean(queued || generating);
+    }
+
+    static async status(interviewId) {
+        if (await this.findSaved(interviewId)) return { status: "ready" };
+        const record = await redis.get(this.statusKey(interviewId));
+        if (await this.isRunning(interviewId)) return { status: "generating" };
+        // Accepted, but its process stopped: recovery will run it again.
+        if (await redis.sismember(PENDING_KEY, interviewId)) return { status: "generating" };
         if (record?.status === "generating") await this.noteStatus(interviewId, "failed", SAFE_FAILURE);
         return { status: "failed", error: SAFE_FAILURE };
     }
 
+    // The single way a report is produced, used by both the End button and
+    // the agent's own wrap-up. Answers immediately; the work runs in the
+    // background. `state` is optional: without it the job reads the agent's
+    // final state from the LangGraph checkpointer (also used by recovery).
     static async start(interviewId, state) {
         if (await this.findSaved(interviewId)) return { status: "ready" };
         const admitted = await SessionService.acquireLock("report-job", interviewId, JOB_TTL_SECONDS);
@@ -60,14 +87,21 @@ export class ReportService {
                 await SessionService.releaseLock("report-job", interviewId);
                 return { status: "ready" };
             }
+            // Durable record of the accepted job. It outlives this process,
+            // so recoverInterrupted() can finish the job after a restart.
+            await redis.sadd(PENDING_KEY, interviewId);
             await this.writeStatus(interviewId, "generating");
         } catch (error) {
             await SessionService.releaseLock("report-job", interviewId);
             throw error;
         }
         const job = new Promise(resolve => setImmediate(resolve))
-            .then(() => this.generate(interviewId, state))
+            .then(async () => this.generate(interviewId, state ?? await loadAgentState(interviewId)))
+            .then(() => this.forget(interviewId))
             .catch(async error => {
+                // A real failure (not a crash): stop tracking it and let the
+                // user retry from the report page.
+                await this.forget(interviewId).catch(logError);
                 await this.noteStatus(interviewId, "failed", SAFE_FAILURE);
                 logError(error);
             })
@@ -76,6 +110,50 @@ export class ReportService {
             .finally(() => this.jobs.delete(job));
         this.jobs.add(job);
         return { status: "generating" };
+    }
+
+    static async forget(interviewId) {
+        await redis.srem(PENDING_KEY, interviewId);
+        await redis.del(attemptsKey(interviewId));
+    }
+
+    // Finds accepted jobs whose process stopped (no lock is held any more)
+    // and runs them again, at most MAX_RECOVERY_ATTEMPTS times each.
+    // Safe on every replica at once: start() only admits one runner.
+    static async recoverInterrupted() {
+        const pending = await redis.smembers(PENDING_KEY);
+        const recovered = [];
+        for (const interviewId of pending) {
+            try {
+                if (await this.findSaved(interviewId)) {
+                    await this.forget(interviewId);
+                    continue;
+                }
+                if (await this.isRunning(interviewId)) continue;
+                const attempts = await redis.incr(attemptsKey(interviewId));
+                await redis.expire(attemptsKey(interviewId), STATUS_TTL_SECONDS);
+                if (attempts > MAX_RECOVERY_ATTEMPTS) {
+                    await this.forget(interviewId);
+                    await this.noteStatus(interviewId, "failed", SAFE_FAILURE);
+                    continue;
+                }
+                logInfo("Recovering interrupted report job", { interviewId, attempt: attempts });
+                await this.start(interviewId);
+                recovered.push(interviewId);
+            } catch (error) {
+                logError("[Report Recovery]", error);
+            }
+        }
+        return recovered;
+    }
+
+    // Runs recovery on startup and then every `intervalMs`.
+    static startRecovery(intervalMs = RECOVERY_INTERVAL_MS) {
+        const run = () => this.recoverInterrupted().catch(error => logError("[Report Recovery]", error));
+        run();
+        const timer = setInterval(run, intervalMs);
+        timer.unref();
+        return timer;
     }
 
 

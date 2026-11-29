@@ -10,6 +10,7 @@ import { initializeAgent, agent } from "../src/controllers/interview.controller.
 import { SessionService } from "../src/services/interview/session.service.js";
 import { InterviewService } from "../src/services/interview/interview.service.js";
 import { redis } from "../src/config/redis.js";
+import { drainReports } from "./helpers/reports.js";
 import { supabase } from "../src/config/supabase.js";
 const app = express(); app.use(express.json()); app.use("/api/interview", interviewRoutes); app.use("/api/report", reportRoutes);
 const auth = "Bearer mock-token-stream-user";
@@ -61,9 +62,12 @@ it("wrap-up streams the closing reply and persists one report including the fina
     const interviewId = await start();
     const response = await stream(interviewId, "let's wrap up"); const events = parse(response.body);
     expect(events.at(-1).data.completed).toBe(true);
+    await drainReports();
     expect(events.filter(e => e.event === "token").map(e => e.data.text).join("").trim()).toBe(events.at(-1).data.reply);
     const report = await request(app).get(`/api/report/${interviewId}`).set("Authorization", auth);
-    expect(report.status).toBe(200); expect(report.body.report.transcript.at(-1).content).toBe("let's wrap up");
+    expect(report.status).toBe(200); // The closing interviewer reply is saved too, after the final answer.
+    expect(report.body.report.transcript.at(-2)).toEqual({ role: "user", content: "let's wrap up" });
+    expect(report.body.report.transcript.at(-1).role).toBe("assistant");
     expect(supabase.tables.reports).toHaveLength(1);
 });
 it("JSON fallback reuses a finished stream turn without duplicate transcript or evaluation", async () => {

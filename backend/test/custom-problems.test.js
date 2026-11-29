@@ -12,6 +12,7 @@ import { loadKnowledge } from "../src/services/knowledgeLoader.js";
 import { llm, llmFast } from "../src/services/llm.js";
 import { mockProblemPack, mockTopicData } from "../src/services/mock/problemGenerator.js";
 import { TopicClassificationSchema } from "../src/agents/problemGenerator/schema.js";
+import { drainReports } from "./helpers/reports.js";
 import { topicData } from "../src/agents/problemGenerator/prompt.js";
 
 const app = express();
@@ -99,6 +100,7 @@ it("runs a custom interview through both message transports and report persisten
     expect(stream.text).toContain("event: done");
     const wrap = await interview("message", { interviewId, message: "let's wrap up" });
     expect(wrap.body.completed).toBe(true);
+    await drainReports();
     const report = await get(`/api/report/${interviewId}`);
     expect(report.status).toBe(200);
     expect(report.body.interview.title).toBe("Design a payment system");

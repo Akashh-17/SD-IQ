@@ -46,6 +46,23 @@ export class MemoryRedis {
         this.entries.set(key, entry);
         return entry.value;
     }
+    async sadd(key, ...members) {
+        const entry = this.entry(key) ?? { value: [], expiresAt: Infinity };
+        const added = members.filter(member => !entry.value.includes(member));
+        entry.value.push(...added);
+        this.entries.set(key, entry);
+        return added.length;
+    }
+    async srem(key, ...members) {
+        const entry = this.entry(key);
+        if (!entry) return 0;
+        const before = entry.value.length;
+        entry.value = entry.value.filter(member => !members.includes(member));
+        if (!entry.value.length) this.entries.delete(key);
+        return before - entry.value.length;
+    }
+    async smembers(key) { return [...(this.entry(key)?.value ?? [])]; }
+    async sismember(key, member) { return Number((this.entry(key)?.value ?? []).includes(member)); }
     async ping() { return "PONG"; }
     reset() { this.entries.clear(); }
 }
