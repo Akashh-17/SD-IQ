@@ -79,7 +79,7 @@ export default function ComparisonTable() {
                 i !== lastRow ? 'border-b border-border/70' : 'rounded-b-xl'
               }`}
             >
-              <Check size={14} className="shrink-0 text-emerald-400" />
+              <Check size={14} className="shrink-0 text-success" />
               {r.neu}
             </motion.div>
           ))}

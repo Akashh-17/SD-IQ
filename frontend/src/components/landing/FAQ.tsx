@@ -17,7 +17,7 @@ export default function FAQ() {
     const id = useId();
     const [open, setOpen] = useState<number | null>(0);
     return <section id="faq" className="landing-container landing-section" aria-label="Frequently asked questions">
-        <Reveal><SectionHeading eyebrow="06 / A FEW GOOD QUESTIONS" title={<>Before you<br /><span className="text-muted">start thinking out loud.</span></>} /></Reveal>
+        <Reveal><SectionHeading eyebrow="Questions" title="Before you start" /></Reveal>
         <div className="landing-faq-list">{questions.map((item, index) => <Card key={item.q} className="!rounded-none !border-x-0 !border-t-0 !bg-transparent !shadow-none"><h3><Button variant="ghost" fullWidth aria-expanded={open === index} aria-controls={`${id}-answer-${index}`} id={`${id}-question-${index}`} className="landing-faq-trigger" onClick={() => setOpen(open === index ? null : index)}><span>{item.q}</span><Glyph name="plus" size={17} className={`shrink-0 transition-transform duration-200 ${open === index ? "rotate-45" : ""}`} /></Button></h3><div id={`${id}-answer-${index}`} role="region" aria-labelledby={`${id}-question-${index}`} hidden={open !== index}><p className="max-w-3xl px-1 pb-6 pr-10 text-sm leading-relaxed text-muted">{item.a}</p></div></Card>)}</div>
     </section>;
 }

@@ -41,7 +41,7 @@ afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstub
 describe("hero intro and calls to action", () => {
     it("keeps the architecture flowing after assembly and beyond the initial three seconds", () => {
         vi.useFakeTimers(); mount(<Hero />);
-        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("System design.Meet yourAI interviewer.");
+        expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Practice system design with an interviewer that asks why.");
         expect(screen.getByRole("button", { name: "Start a mock interview" })).toBeEnabled();
         expect(screen.getByRole("button", { name: "Skip intro →" })).toBeEnabled();
         act(() => { vi.advanceTimersByTime(3000); });
@@ -90,18 +90,18 @@ describe("hero intro and calls to action", () => {
         const scrollIntoView = vi.fn();
         mount(<><Hero /><div id="live-interview" /></>);
         document.getElementById("live-interview")!.scrollIntoView = scrollIntoView;
-        fireEvent.click(screen.getByRole("button", { name: "start interview --problem tinyurl" }));
+        fireEvent.click(screen.getByRole("button", { name: "Watch a sample interview" }));
         expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "instant" });
     });
 });
 
 describe("four-step walkthrough", () => {
-    it("selects every step, renders its live specimen and agent label, and pauses on manual navigation", () => {
+    it("selects every step, renders its live specimen and step label, and pauses on manual navigation", () => {
         mount(<HowItWorks />);
-        const expected = ["classify_intent", "evaluate_answer", "analyze_diagram", "generate_report"];
+        const expected = ["Step 01 / 04", "Step 02 / 04", "Step 03 / 04", "Step 04 / 04"];
         ["Pick a problem", "Talk it through", "Draw your architecture", "Get scored"].forEach((label, index) => {
             fireEvent.click(screen.getByRole("button", { name: new RegExp(`Step\\s*0${index + 1}\\s*${label}`) }));
-            expect(screen.getByText(expected[index], { selector: "code" })).toBeInTheDocument();
+            expect(screen.getByText(expected[index])).toBeInTheDocument();
         });
         expect(screen.getAllByRole("meter")).toHaveLength(3);
         expect(screen.getByRole("button", { name: "Play step animation" })).toBeInTheDocument();
@@ -110,17 +110,17 @@ describe("four-step walkthrough", () => {
     it("auto-advances only while visible, pauses explicitly and stops when offscreen", () => {
         vi.useFakeTimers(); mount(<HowItWorks />);
         act(() => { vi.advanceTimersByTime(6000); });
-        expect(screen.getByText("classify_intent", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 01 / 04")).toBeInTheDocument();
         visibility(true);
         act(() => { vi.advanceTimersByTime(6000); });
-        expect(screen.getByText("evaluate_answer", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 02 / 04")).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Pause step animation" }));
         act(() => { vi.advanceTimersByTime(12000); });
-        expect(screen.getByText("evaluate_answer", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 02 / 04")).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Play step animation" }));
         visibility(false);
         act(() => { vi.advanceTimersByTime(6000); });
-        expect(screen.getByText("evaluate_answer", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 02 / 04")).toBeInTheDocument();
     });
 
     it("stops when the browser tab is hidden and resumes when it returns", () => {
@@ -128,17 +128,17 @@ describe("four-step walkthrough", () => {
         const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
         act(() => { document.dispatchEvent(new Event("visibilitychange")); });
         act(() => { vi.advanceTimersByTime(6000); });
-        expect(screen.getByText("classify_intent", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 01 / 04")).toBeInTheDocument();
         hidden.mockReturnValue(false);
         act(() => { document.dispatchEvent(new Event("visibilitychange")); });
         act(() => { vi.advanceTimersByTime(6000); });
-        expect(screen.getByText("evaluate_answer", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 02 / 04")).toBeInTheDocument();
     });
 
     it("keeps all four steps manually available without autoplay under reduced motion", () => {
         reduced = true; vi.useFakeTimers(); mount(<HowItWorks />); visibility(true);
         act(() => { vi.advanceTimersByTime(24000); });
-        expect(screen.getByText("classify_intent", { selector: "code" })).toBeInTheDocument();
+        expect(screen.getByText("Step 01 / 04")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /step animation/ })).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: /Step\s*04\s*Get scored/ }));
         expect(screen.getAllByRole("meter")).toHaveLength(3);
@@ -209,7 +209,7 @@ it("presents problem cards as examples without claiming a fixed catalog size", (
     mount(<PopularProblems />);
     const list = screen.getByRole("list", { name: "Available problem examples" });
     expect(within(list).getAllByRole("listitem").length).toBeGreaterThan(0);
-    expect(screen.getByRole("heading", { name: /Choose a system/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Built-in problems/ })).toBeInTheDocument();
     expect(screen.queryByText(/Eight problems|08 problems/i)).not.toBeInTheDocument();
     fireEvent.click(within(list).getByRole("button", { name: /URL shortener/ }));
     expect(screen.getByRole("heading", { name: "Sign in to practice" })).toBeInTheDocument();
@@ -237,3 +237,4 @@ it("also loads a deferred section when an anchor or keyboard action focuses it",
     fireEvent.focus(document.getElementById("keyboard-preview")!);
     expect(screen.getByRole("heading", { name: "Keyboard-accessible preview" })).toBeInTheDocument();
 });
+
