@@ -1,11 +1,18 @@
 import { useId, useState } from "react";
-import { Check, ListChecks, Square } from "lucide-react";
-import { Badge, Button, Card, EmptyState } from "../ui";
+import clsx from "clsx";
+import { Check, ListChecks } from "lucide-react";
+import { Button, Card, EmptyState } from "../ui";
 import { Reveal } from "../../motion";
+// Revisions to make on the next attempt; tick them off as you practice.
 export default function Recommendations({ recommendations }: { recommendations: string[] }) {
     const [checked, setChecked] = useState<Set<number>>(() => new Set());
     const id = useId();
-    return <Reveal className="report-reveal"><Card className="p-6 sm:p-8"><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="mb-2 font-mono text-[9px] uppercase tracking-widest text-muted">02 / make it actionable</p><h2 className="text-h3">Take this into your next attempt.</h2><p className="mt-2 text-xs text-muted">Pick one improvement. Practice it deliberately.</p></div>{recommendations.length > 0 && <Badge mono>{checked.size}/{recommendations.length} checked</Badge>}</div>
-        {recommendations.length ? <ul className="mt-6 space-y-2">{recommendations.map((item, index) => <li key={index}><Button variant="ghost" fullWidth role="checkbox" aria-checked={checked.has(index)} aria-labelledby={id + index} className={`!min-h-16 !items-start !justify-start !rounded-control !border !px-4 !py-4 text-left ${checked.has(index) ? "!border-success/30 !bg-success/5" : "!border-border !bg-bg"}`} onClick={() => setChecked(previous => { const next = new Set(previous); if (next.has(index)) next.delete(index); else next.add(index); return next; })}><span className={`mt-0.5 shrink-0 ${checked.has(index) ? "text-success" : "text-muted"}`}>{checked.has(index) ? <Check size={18} aria-hidden="true" /> : <Square size={18} strokeWidth={1.2} aria-hidden="true" />}</span><span id={id + index} className={`whitespace-pre-wrap break-words text-sm font-normal leading-relaxed ${checked.has(index) ? "text-muted line-through" : "text-text"}`}>{item}</span></Button></li>)}</ul> : <div className="mt-6"><EmptyState icon={ListChecks} title="No next steps recorded" description="You can revisit the stage feedback to choose what to practice next." /></div>}
+    const toggle = (index: number) => setChecked(previous => { const next = new Set(previous); if (next.has(index)) next.delete(index); else next.add(index); return next; });
+    return <Reveal className="report-reveal"><Card className="overflow-hidden">
+        <div className="report-sheet-head"><div><p className="report-sheet-label">Revisions</p><h2 className="text-h3">For your next attempt</h2></div>{recommendations.length > 0 && <span className="font-mono text-xs text-muted">{checked.size}/{recommendations.length} checked</span>}</div>
+        {recommendations.length ? <ul className="divide-y divide-border">{recommendations.map((item, index) => <li key={index}><Button variant="ghost" fullWidth role="checkbox" aria-checked={checked.has(index)} aria-labelledby={id + index} className="!min-h-14 !items-start !justify-start !gap-4 !rounded-none !px-6 !py-4 text-left sm:!px-8" onClick={() => toggle(index)}>
+            <span aria-hidden="true" className={clsx("mt-1 inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center rounded-[2px] border", checked.has(index) ? "border-accent bg-accent text-on-accent" : "border-base-600")}>{checked.has(index) && <Check size={11} strokeWidth={3} />}</span>
+            <span id={id + index} className={clsx("whitespace-pre-wrap break-words text-sm font-normal leading-relaxed", checked.has(index) ? "text-muted line-through" : "text-text")}>{item}</span>
+        </Button></li>)}</ul> : <div className="p-6"><EmptyState icon={ListChecks} title="No next steps recorded" description="You can revisit the stage feedback to choose what to practice next." /></div>}
     </Card></Reveal>;
 }

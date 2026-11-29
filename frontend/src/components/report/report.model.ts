@@ -1,4 +1,5 @@
 import type { SceneElement, StoredScene } from "../excalidraw/types";
+import { DEFAULT_STAGES } from "../chat/room.context";
 
 export const object = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 export const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
@@ -77,3 +78,13 @@ export function formatDate(value: string | null) {
     return value ? new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(value)) : "Not recorded";
 }
 export const levelLabel = (level: string) => level.replace(/[_-]+/g, " ").toLowerCase().replace(/\b\w/g, letter => letter.toUpperCase());
+
+// Every stage of the interview in order, like the index sheet of a drawing
+// set. Stages that were never reached stay listed (and say so) instead of
+// disappearing, so the report shows how far the interview actually got.
+export function sheetIndex(stages: StageResult[]) {
+    const byName = new Map(stages.map(stage => [stage.name, stage]));
+    const known = DEFAULT_STAGES.map(name => byName.get(name) ?? { name, score: null, feedback: "", reached: false });
+    const extra = stages.filter(stage => !DEFAULT_STAGES.includes(stage.name));
+    return [...known, ...extra].map(stage => ({ ...stage, reached: "reached" in stage ? stage.reached : true }));
+}

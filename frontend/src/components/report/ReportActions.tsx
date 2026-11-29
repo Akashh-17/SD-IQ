@@ -48,7 +48,7 @@ export default function ReportActions({ report, interviewId }: { report: ReportV
         catch { if (alive.current) setError("The whiteboard couldn’t load for printing. Please try again."); }
         finally { if (alive.current) setPrinting(false); }
     }
-    return <div className="report-no-print"><div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.15em] text-accent">Interview debrief</p><p className="mt-2 text-xs text-muted">A little clarity. A better next attempt.</p></div><div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+    return <div className="report-no-print"><div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-4"><p className="font-mono text-[10px] uppercase tracking-[0.15em] text-muted">Drawing set · {report.title}</p><div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
         <Button size="sm" loading={starting} onClick={() => void again()}><RotateCcw size={13} aria-hidden="true" />Practice again</Button>
         <Button variant="secondary" size="sm" disabled={starting} onClick={() => navigate("/problems")}>Try another problem<ArrowRight size={13} aria-hidden="true" /></Button>
         <Button variant="ghost" size="sm" loading={printing} onClick={() => void print()}><Download size={14} aria-hidden="true" />Download PDF</Button>

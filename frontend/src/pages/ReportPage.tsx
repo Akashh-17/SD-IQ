@@ -37,7 +37,8 @@ function ReportRoute({ interviewId }: { interviewId: string }) {
                 if (ignore) return;
                 if (status.status === "failed") {
                     setPhase("failed");
-                    setNotice("Report generation failed. You can retry without repeating your interview.");
+                    // The failed screen already explains it; notices are for retry errors
+                    setNotice("");
                     return;
                 }
                 if (status.status === "ready") {
@@ -101,7 +102,7 @@ function ReportRoute({ interviewId }: { interviewId: string }) {
             <Recommendations recommendations={data.recommendations} />
             <ReportDiagram graph={data.graph} />
             <ReportTranscript messages={data.transcript} />
-            <p className="report-footer border-t border-border pt-5 text-center font-mono text-[10px] leading-relaxed text-muted">A practice session is a snapshot of your thinking. Use the feedback to shape what comes next.</p>
+            <p className="report-footer border-t border-border pt-5 text-center font-mono text-[10px] leading-relaxed text-muted">Scores are averaged from the evaluator's marks for each answer. The written feedback is AI-generated.</p>
         </> : <ReportFeedback phase={phase} step={step} notice={notice} retrying={retrying} onRetry={() => void retry()} />}
     </div></DashboardLayout>;
 }
