@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, it, expect, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Topbar from "./InterviewTopbar";
 import { endInterview } from "../services/endInterview.service";
+import { RoomContext, type RoomState } from "./chat/room.context";
 vi.mock("../services/endInterview.service", () => ({ endInterview: vi.fn() }));
 vi.mock("../services/interviewState.service", () => ({ getInterviewState: async () => ({
     interview: { title: "Design TinyURL", stage: "Core Flow", difficulty: "SDE2", startedAt: Date.now() - 62000 },
@@ -11,22 +12,79 @@ vi.mock("../services/interviewState.service", () => ({ getInterviewState: async 
         criteria: [{ name: "Code strategy", required: true, done: true }, { name: "Redirect semantics", required: false, done: false }] }
 }) }));
 beforeEach(() => {
-    vi.mocked(endInterview).mockResolvedValue({ status: "generating" });
+    vi.mocked(endInterview).mockReset().mockResolvedValue({ status: "generating" });
     HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
     HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
-function mount() {
-    render(<MemoryRouter initialEntries={["/interview/id"]}><Routes><Route path="/interview/:interviewId" element={<Topbar />} /><Route path="/report/:interviewId" element={<div>Report waiting page</div>} /></Routes></MemoryRouter>);
+function mount(room: RoomState | null = null) {
+    render(<RoomContext.Provider value={room}><MemoryRouter initialEntries={["/interview/id"]}><Routes><Route path="/interview/:interviewId" element={<Topbar />} /><Route path="/report/:interviewId" element={<div>Report waiting page</div>} /></Routes></MemoryRouter></RoomContext.Provider>);
 }
-function confirmEnd() {
+function roomWithFlush(flushGraph: RoomState["flushGraph"]): RoomState {
+    return {
+        snapshot: null, ingest: vi.fn(), loadInitial: async () => ({ interview: {} }),
+        refresh: async () => null, publishReply: vi.fn(), references: [],
+        saveStatus: "saved", setSaveStatus: vi.fn(), registerFlush: () => () => {}, flushGraph,
+        collapsed: false, toggleChat: vi.fn(), fullscreen: false, toggleFullscreen: vi.fn(),
+        showHelp: vi.fn(), compact: false
+    };
+}
+function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>(accept => { resolve = accept; });
+    return { promise, resolve };
+}
+async function confirmEnd() {
     fireEvent.click(screen.getByRole("button", { name: "End interview" }));
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" }));
+    await act(async () => {
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" }));
+    });
 }
 it("navigates to the report as soon as end is accepted, without waiting for generation", async () => {
-    mount(); confirmEnd();
-    expect(await screen.findByText("Report waiting page")).toBeInTheDocument();
+    const accepted = deferred<Awaited<ReturnType<typeof endInterview>>>();
+    vi.mocked(endInterview).mockReturnValueOnce(accepted.promise);
+    mount();
+    await confirmEnd();
+    expect(endInterview).toHaveBeenCalledWith("id");
+    expect(screen.queryByText("Report waiting page")).not.toBeInTheDocument();
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" });
+    expect(confirm).toBeDisabled();
+    fireEvent.click(confirm);
     expect(endInterview).toHaveBeenCalledTimes(1);
+
+    // Settle the acceptance explicitly instead of racing findBy's timeout
+    // against async navigation on a busy full-suite run.
+    await act(async () => { accepted.resolve({ status: "generating" }); });
+    expect(screen.getByText("Report waiting page")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+it("waits for the latest diagram save before ending the interview", async () => {
+    const saved = deferred<void>();
+    const flushGraph = vi.fn(() => saved.promise);
+    mount(roomWithFlush(flushGraph));
+    await confirmEnd();
+    expect(flushGraph).toHaveBeenCalledTimes(1);
+    expect(endInterview).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" })).toBeDisabled();
+
+    await act(async () => { saved.resolve(); });
+    expect(endInterview).toHaveBeenCalledWith("id");
+    expect(screen.getByText("Report waiting page")).toBeInTheDocument();
+});
+it("keeps the interview open when saving the diagram fails and retries the save before ending", async () => {
+    const flushGraph = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(undefined);
+    mount(roomWithFlush(flushGraph));
+    await confirmEnd();
+    expect(screen.getByRole("alert")).toHaveTextContent("Please try again");
+    expect(endInterview).not.toHaveBeenCalled();
+    expect(screen.queryByText("Report waiting page")).not.toBeInTheDocument();
+
+    await act(async () => {
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" }));
+    });
+    expect(flushGraph).toHaveBeenCalledTimes(2);
+    expect(endInterview).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Report waiting page")).toBeInTheDocument();
 });
 it("shows the title block: problem, level, sheet 3 of 7, the checklist and elapsed time", async () => {
     mount(); await screen.findByText("Design TinyURL");
@@ -49,9 +107,11 @@ it("shows the title block: problem, level, sheet 3 of 7, the checklist and elaps
 });
 it("keeps the interview open on failure and lets the user retry", async () => {
     vi.mocked(endInterview).mockRejectedValueOnce(new Error("offline"));
-    mount(); confirmEnd();
-    expect(await screen.findByRole("alert")).toHaveTextContent("Please try again");
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" }));
-    expect(await screen.findByText("Report waiting page")).toBeInTheDocument();
+    mount(); await confirmEnd();
+    expect(screen.getByRole("alert")).toHaveTextContent("Please try again");
+    await act(async () => {
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "End interview" }));
+    });
+    expect(screen.getByText("Report waiting page")).toBeInTheDocument();
     expect(endInterview).toHaveBeenCalledTimes(2);
 });
